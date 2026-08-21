@@ -1,0 +1,149 @@
+@model List<PartyClap.Models.BookingRefundAdminItem>
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Booking Refunds";
+    var statusFilter = ViewBag.StatusFilter as string ?? "Pending";
+    string StatusTabClass(string status) => statusFilter.Equals(status, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+
+<link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+
+<div class="admin-shell">
+    <partial name="_AdminNav" />
+    <main class="admin-main">
+        <div class="container-fluid py-4 py-lg-5 px-3 px-lg-4">
+            <div class="admin-dash-header">
+                <div>
+                    <span class="admin-eyebrow"><i class="bi bi-arrow-counterclockwise"></i> Finance</span>
+                    <h1 class="admin-dash-title">Booking Refunds</h1>
+                    <p class="text-muted mb-0">
+                        Review customer cancellations and credit refunds to wallets. Policy: 50% if cancelled before event day; no refund on event day.
+                    </p>
+                </div>
+            </div>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success border-0 rounded-3">@TempData["SuccessMessage"]</div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger border-0 rounded-3">@TempData["ErrorMessage"]</div>
+            }
+
+            <ul class="nav nav-pills gap-2 mb-4">
+                <li class="nav-item">
+                    <a class="nav-link rounded-pill @StatusTabClass("Pending")" href="@Url.Action("BookingRefunds", new { status = "Pending" })">Pending</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link rounded-pill @StatusTabClass("Processed")" href="@Url.Action("BookingRefunds", new { status = "Processed" })">Processed</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link rounded-pill @StatusTabClass("Rejected")" href="@Url.Action("BookingRefunds", new { status = "Rejected" })">Rejected</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link rounded-pill @StatusTabClass("All")" href="@Url.Action("BookingRefunds", new { status = "All" })">All</a>
+                </li>
+            </ul>
+
+            <div class="audit-table-wrap">
+                @if (Model != null && Model.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table audit-table table-hover align-middle mb-0">
+                            <thead>
+                                <tr class="text-muted small">
+                                    <th>BOOKING</th>
+                                    <th>CUSTOMER</th>
+                                    <th>VENDOR / SERVICE</th>
+                                    <th>EVENT</th>
+                                    <th>CANCELLED</th>
+                                    <th>PAID</th>
+                                    <th>POLICY</th>
+                                    <th>STATUS</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td><span class="fw-bold">#@item.BookingId.Substring(0, 8)</span></td>
+                                        <td>
+                                            <div class="fw-semibold">@item.CustomerName</div>
+                                            <div class="small text-muted">@item.CustomerEmail</div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">@item.VendorName</div>
+                                            <div class="small text-muted">@item.ServiceType</div>
+                                        </td>
+                                        <td>@item.EventDate.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            <div>@(item.CancelledAt?.ToString("MMM dd, yyyy HH:mm") ?? "—")</div>
+                                            @if (!string.IsNullOrWhiteSpace(item.CancelReason))
+                                            {
+                                                <div class="small text-muted">@item.CancelReason</div>
+                                            }
+                                        </td>
+                                        <td>₹@item.TotalPaidAtCancel.ToString("N2")</td>
+                                        <td>
+                                            <div>₹@item.RefundAmount.ToString("N2")</div>
+                                            <div class="small text-muted">@item.PolicyRefundPercent.ToString("N0")% suggested</div>
+                                        </td>
+                                        <td>
+                                            @{
+                                                var badgeClass = item.RefundStatus switch
+                                                {
+                                                    "Pending" => "bg-warning-subtle text-warning-emphasis",
+                                                    "Processed" => "bg-success-subtle text-success",
+                                                    "Rejected" => "bg-secondary-subtle text-secondary",
+                                                    _ => "bg-light text-muted"
+                                                };
+                                            }
+                                            <span class="badge @badgeClass rounded-pill px-3">@(item.RefundStatus ?? "—")</span>
+                                            @if (item.RefundStatus == "Processed" && item.AdminRefundAmount.HasValue)
+                                            {
+                                                <div class="small text-muted mt-1">Credited ₹@item.AdminRefundAmount.Value.ToString("N2")</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (item.RefundStatus == "Pending")
+                                            {
+                                                <form asp-action="ProcessBookingRefund" method="post" class="refund-action-form">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                                    <div class="input-group input-group-sm mb-2" style="min-width: 140px;">
+                                                        <span class="input-group-text">₹</span>
+                                                        <input type="number" name="refundAmount" class="form-control"
+                                                               value="@item.RefundAmount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                                               min="0" max="@item.TotalPaidAtCancel.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" step="0.01" required />
+                                                    </div>
+                                                    <div class="d-flex gap-1">
+                                                        <button type="submit" name="action" value="approve" class="btn btn-sm btn-success rounded-pill px-3">Approve</button>
+                                                        <button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                                                onclick="return confirm('Reject refund for booking #@item.BookingId.Substring(0, 8)?');">Reject</button>
+                                                    </div>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">—</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        No @(statusFilter == "All" ? "" : statusFilter.ToLower()) refund requests found.
+                    </div>
+                }
+            </div>
+        </div>
+    </main>
+</div>

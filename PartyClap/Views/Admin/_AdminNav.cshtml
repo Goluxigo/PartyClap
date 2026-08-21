@@ -1,0 +1,44 @@
+@{
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string NavClass(string action) => currentAction.Equals(action, StringComparison.OrdinalIgnoreCase) ? "admin-nav-link active" : "admin-nav-link";
+}
+
+<nav class="admin-nav" aria-label="Admin navigation">
+    <div class="admin-nav-brand">
+        <span><i class="bi bi-shield-check"></i> Admin</span>
+        <h2>PartyClap</h2>
+    </div>
+
+    <div class="admin-nav-section">Overview</div>
+    <a class="@NavClass("Dashboard")" href="@Url.Action("Dashboard", "Admin")">
+        <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a class="@NavClass("AuditLogs")" href="@Url.Action("AuditLogs", "Admin")">
+        <i class="bi bi-journal-check"></i> Audit Logs
+    </a>
+    <a class="@NavClass("BookingRefunds")" href="@Url.Action("BookingRefunds", "Admin")">
+        <i class="bi bi-arrow-counterclockwise"></i> Booking Refunds
+    </a>
+
+    <div class="admin-nav-section">Configuration</div>
+    <a class="@NavClass("ManageStates")" href="@Url.Action("ManageStates", "Admin")">
+        <i class="bi bi-geo-alt"></i> Manage States
+    </a>
+    <a class="@NavClass("ManagePinCodes")" href="@Url.Action("ManagePinCodes", "Admin")">
+        <i class="bi bi-pin-map"></i> PIN Codes
+    </a>
+    <a class="@NavClass("Settings")" href="@Url.Action("Settings", "Admin")">
+        <i class="bi bi-sliders"></i> Platform Settings
+    </a>
+
+    <div class="admin-nav-section">Marketplace</div>
+    <a class="admin-nav-link" href="@Url.Action("Explore", "Customer")" target="_blank" rel="noopener">
+        <i class="bi bi-search"></i> Browse Vendors
+    </a>
+
+    <div class="admin-nav-footer">
+        <a class="admin-nav-link" href="@Url.Action("Index", "Home")">
+            <i class="bi bi-box-arrow-up-right"></i> View Site
+        </a>
+    </div>
+</nav>

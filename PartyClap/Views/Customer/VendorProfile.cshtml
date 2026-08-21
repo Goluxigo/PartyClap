@@ -1,0 +1,695 @@
+@model PartyClap.Models.Vendor
+@using PartyClap.Services
+@{
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model?.Name) ? "Vendor Profile" : Model.Name;
+    var reviewSummary = ViewBag.ReviewSummary as PartyClap.Models.ReviewSummary;
+    var vendorReviews = ViewBag.Reviews as List<PartyClap.Models.Review> ?? new List<PartyClap.Models.Review>();
+    var portfolio = ViewBag.Portfolio as List<PartyClap.Models.PortfolioItem> ?? new List<PartyClap.Models.PortfolioItem>();
+    var portfolioImages = portfolio.Where(p => p.MediaType == "Image").ToList();
+    var vendorId = Model.Id;
+    var vendorName = Model.Name ?? "Vendor";
+    var vendorImage = Model.ProfilePicture ?? "";
+    var vendorLocation = string.IsNullOrWhiteSpace(Model.Address)
+        ? (Model.ServiceLocations?.FirstOrDefault() ?? "")
+        : Model.Address;
+    var bookableServices = Model.Services?.Where(s => s.Cost >= ServicePricingRules.MinimumCost).ToList() ?? new List<PartyClap.Models.ServiceListing>();
+    var bookableServiceCount = bookableServices.Count;
+    var startingPrice = bookableServices.Any() ? bookableServices.Min(s => s.Cost) : 0m;
+    var vendorSchedule = ViewBag.VendorSchedule as List<PartyClap.Models.VendorScheduleEntry> ?? new List<PartyClap.Models.VendorScheduleEntry>();
+    var profileEventDate = ViewBag.EventDate as string ?? "";
+    var heroCover = portfolioImages.FirstOrDefault()?.MediaUrl ?? "";
+    var reviewCount = reviewSummary?.ReviewCount ?? 0;
+    var avgRating = reviewSummary?.AverageRating ?? 0;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/vendor-profile.css" asp-append-version="true" />
+}
+
+<div class="vp-page vendor-profile-booking">
+    <div class="container">
+        <nav class="vp-breadcrumb" aria-label="Breadcrumb">
+            <a href="@Url.Action("Explore", "Customer")"><i class="bi bi-arrow-left me-1"></i> Back to Explore</a>
+            <span class="text-muted mx-2">/</span>
+            <span class="text-dark fw-semibold">@Model.Name</span>
+        </nav>
+    </div>
+
+    <!-- Hero -->
+    <section class="vp-hero">
+        <div class="vp-hero-cover @(string.IsNullOrEmpty(heroCover) ? "" : "vp-hero-cover--has-image")"
+             style="@(string.IsNullOrEmpty(heroCover) ? "" : $"background-image:url('{heroCover}')")">
+            <div class="vp-hero-overlay"></div>
+        </div>
+        <div class="container vp-hero-body">
+            <div class="vp-hero-card">
+                <div class="vp-avatar-wrap">
+                    <div class="vp-avatar">
+                        @if (!string.IsNullOrEmpty(Model.ProfilePicture))
+                        {
+                            <img src="@Model.ProfilePicture" alt="@Model.Name">
+                        }
+                        else
+                        {
+                            <span>@(string.IsNullOrEmpty(Model.Name) ? "?" : Model.Name.Substring(0, 1))</span>
+                        }
+                    </div>
+                </div>
+                <div class="vp-hero-info">
+                    <h1 class="vp-vendor-name">@Model.Name</h1>
+                    <p class="vp-location">
+                        <i class="bi bi-geo-alt-fill"></i>
+                        <span>@Model.Address@(string.IsNullOrWhiteSpace(Model.PinCode) ? "" : ", " + Model.PinCode)</span>
+                    </p>
+                    <div class="vp-badges">
+                        <span class="vp-badge vp-badge--trust">
+                            <i class="bi bi-shield-check"></i> Trust @Model.TrustScore
+                        </span>
+                        @if (reviewCount > 0)
+                        {
+                            <span class="vp-badge vp-badge--rating">
+                                <i class="bi bi-star-fill"></i> @avgRating.ToString("0.0") · @reviewCount review@(reviewCount == 1 ? "" : "s")
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="vp-badge vp-badge--muted">
+                                <i class="bi bi-star"></i> No reviews yet
+                            </span>
+                        }
+                        @if (Model.IsRegistered)
+                        {
+                            <span class="vp-badge vp-badge--verified">
+                                <i class="bi bi-patch-check-fill"></i> Verified Vendor
+                            </span>
+                        }
+                    </div>
+                </div>
+                <div class="vp-hero-stats">
+                    <div class="vp-stat">
+                        <div class="vp-stat-value">@(Model.Services?.Count ?? 0)</div>
+                        <div class="vp-stat-label">Services</div>
+                    </div>
+                    <div class="vp-stat">
+                        <div class="vp-stat-value">@reviewCount</div>
+                        <div class="vp-stat-label">Reviews</div>
+                    </div>
+                    <div class="vp-stat">
+                        <div class="vp-stat-value">@(Model.ServiceLocations?.Count ?? 1)</div>
+                        <div class="vp-stat-label">Areas</div>
+                    </div>
+                    @if (startingPrice > 0)
+                    {
+                        <div class="vp-stat">
+                            <div class="vp-stat-value">₹@startingPrice.ToString("N0")</div>
+                            <div class="vp-stat-label">Starting price</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container vp-layout">
+        <!-- Main column -->
+        <div class="vp-main">
+            <nav class="vp-section-nav" id="vp-section-nav" aria-label="Profile sections">
+                <a href="#services-section" class="vp-tab active" data-section="services">Services</a>
+                <a href="#portfolio-section" class="vp-tab" data-section="portfolio">Portfolio</a>
+                <a href="#reviews-section" class="vp-tab" data-section="reviews">Reviews</a>
+            </nav>
+
+            <!-- Services -->
+            <section id="services-section" class="vp-panel">
+                <div class="vp-panel-header">
+                    <h2 class="vp-panel-title"><i class="bi bi-grid-3x3-gap"></i> Services Offered</h2>
+                    @if (bookableServiceCount > 0)
+                    {
+                        <span class="vp-badge vp-badge--verified">@bookableServiceCount bookable</span>
+                    }
+                </div>
+
+                @if (Model.Services != null && Model.Services.Count > 0)
+                {
+                    <div class="vp-service-list">
+                        @foreach (var service in Model.Services)
+                        {
+                            <article class="vp-service-card">
+                                <div class="vp-service-card-inner">
+                                    <div class="vp-service-thumb">
+                                        @if (!string.IsNullOrEmpty(service.MediaUrl))
+                                        {
+                                            <img src="@service.MediaUrl" alt="@service.ServiceType">
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-stars"></i>
+                                        }
+                                    </div>
+                                    <div class="vp-service-body">
+                                        <h3>@service.ServiceType</h3>
+                                        <p class="vp-service-desc">@service.Description</p>
+                                        @if (!string.IsNullOrEmpty(service.Attributes))
+                                        {
+                                            try
+                                            {
+                                                var atts = System.Text.Json.JsonDocument.Parse(service.Attributes);
+                                                if (atts.RootElement.TryGetProperty("specialties", out var specs) && specs.ValueKind == System.Text.Json.JsonValueKind.Array)
+                                                {
+                                                    <div class="vp-service-tags">
+                                                        @foreach (var spec in specs.EnumerateArray())
+                                                        {
+                                                            <span class="vp-service-tag">@spec.GetString()</span>
+                                                        }
+                                                    </div>
+                                                }
+                                            }
+                                            catch { }
+                                        }
+                                    </div>
+                                    <div class="vp-service-price-col">
+                                        @if (service.Cost >= ServicePricingRules.MinimumCost)
+                                        {
+                                            <div class="vp-service-price">₹@service.Cost.ToString("N0")</div>
+                                            <div class="vp-service-unit">per @service.Unit</div>
+                                        }
+                                        else
+                                        {
+                                            <span class="vp-badge vp-badge--muted">Price on request</span>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="vp-service-actions service-card-actions">
+                                    @if (service.Cost >= ServicePricingRules.MinimumCost)
+                                    {
+                                        <button type="button" class="btn btn-outline-primary btn-add-to-cart"
+                                                data-vendor-id="@vendorId"
+                                                data-service-id="@service.Id"
+                                                data-vendor-name="@vendorName"
+                                                data-vendor-category="@service.ServiceType"
+                                                data-vendor-price="@service.Cost"
+                                                data-vendor-pricing="per @service.Unit"
+                                                data-vendor-image="@vendorImage"
+                                                data-vendor-location="@vendorLocation">
+                                            <i class="bi bi-cart-plus me-1"></i> Add to Cart
+                                        </button>
+                                        <button type="button" class="btn btn-primary btn-book-service"
+                                                data-vendor-id="@vendorId"
+                                                data-service-id="@service.Id"
+                                                data-vendor-name="@vendorName"
+                                                data-vendor-category="@service.ServiceType"
+                                                data-vendor-price="@service.Cost"
+                                                data-vendor-pricing="per @service.Unit"
+                                                data-vendor-image="@vendorImage"
+                                                data-vendor-location="@vendorLocation">
+                                            <i class="bi bi-calendar-check me-1"></i> Book Now
+                                        </button>
+                                    }
+                                    <button type="button" class="btn btn-outline-secondary btn-request-service"
+                                            title="Request a quote for your selected date"
+                                            data-vendor-id="@vendorId"
+                                            data-service-id="@service.Id"
+                                            data-vendor-name="@vendorName"
+                                            data-service-cost="@service.Cost"
+                                            data-weekend-cost="@(service.WeekendCost?.ToString() ?? "")">
+                                        <i class="bi bi-send me-1"></i> Request Quote
+                                    </button>
+                                    @if (service.Cost >= ServicePricingRules.MinimumCost)
+                                    {
+                                        <p class="vp-service-note">Pay only 20% advance to confirm your booking</p>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="vp-empty">
+                        <i class="bi bi-basket"></i>
+                        <p class="mb-0">No services listed yet.</p>
+                    </div>
+                }
+            </section>
+
+            <!-- Portfolio -->
+            <section id="portfolio-section" class="vp-panel">
+                <div class="vp-panel-header">
+                    <h2 class="vp-panel-title"><i class="bi bi-images"></i> Portfolio</h2>
+                    <span class="vp-badge vp-badge--muted">@portfolio.Count item@(portfolio.Count == 1 ? "" : "s")</span>
+                </div>
+
+                @if (portfolio.Any())
+                {
+                    <div class="vp-portfolio-grid">
+                        @{ var featuredImageSet = false; }
+                        @foreach (var item in portfolio)
+                        {
+                            var isFeatured = !featuredImageSet && item.MediaType == "Image";
+                            if (isFeatured) { featuredImageSet = true; }
+                            <div class="vp-portfolio-item @(isFeatured ? "vp-portfolio-item--featured" : "")">
+                                @if (item.MediaType == "Image")
+                                {
+                                    var lightboxIndex = portfolioImages.IndexOf(item);
+                                    <a href="javascript:void(0)" class="portfolio-lightbox-trigger d-block h-100"
+                                       data-lightbox-index="@lightboxIndex">
+                                        <img src="@item.MediaUrl" class="portfolio-gallery-item" alt="@item.Description"
+                                             data-caption="@item.Description">
+                                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                                        {
+                                            <div class="vp-portfolio-caption">@item.Description</div>
+                                        }
+                                    </a>
+                                }
+                                else if (item.MediaType == "Video")
+                                {
+                                    <video src="@item.MediaUrl" controls></video>
+                                }
+                                else
+                                {
+                                    <div class="vp-portfolio-audio">
+                                        <audio controls class="w-100">
+                                            <source src="@item.MediaUrl" type="audio/mpeg">
+                                        </audio>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="vp-empty">
+                        <i class="bi bi-images"></i>
+                        <p class="mb-0">No portfolio items uploaded yet.</p>
+                    </div>
+                }
+            </section>
+
+            <!-- Reviews -->
+            <section id="reviews-section" class="vp-panel">
+                <div class="vp-panel-header">
+                    <h2 class="vp-panel-title"><i class="bi bi-chat-square-heart"></i> Customer Reviews</h2>
+                </div>
+
+                @if (reviewCount > 0)
+                {
+                    <div class="vp-review-summary">
+                        <div class="vp-review-score">@avgRating.ToString("0.0")</div>
+                        <div>
+                            <div class="vp-review-stars mb-1">
+                                @for (var s = 1; s <= 5; s++)
+                                {
+                                    <i class="bi @(s <= Math.Round(avgRating) ? "bi-star-fill" : "bi-star")"></i>
+                                }
+                            </div>
+                            <div class="small text-muted">Based on @reviewCount review@(reviewCount == 1 ? "" : "s")</div>
+                        </div>
+                    </div>
+                }
+
+                @if (vendorReviews.Any())
+                {
+                    @foreach (var review in vendorReviews)
+                    {
+                        var initial = string.IsNullOrWhiteSpace(review.CustomerName) ? "?" : review.CustomerName.Trim().Substring(0, 1).ToUpper();
+                        <div class="vp-review-card">
+                            <div class="d-flex gap-3">
+                                <div class="vp-review-author">@initial</div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <div>
+                                            <div class="fw-semibold">@review.CustomerName</div>
+                                            @if (!string.IsNullOrWhiteSpace(review.ServiceName))
+                                            {
+                                                <small class="text-muted">@review.ServiceName</small>
+                                            }
+                                        </div>
+                                        <small class="text-muted text-nowrap">@review.CreatedAt.ToString("MMM dd, yyyy")</small>
+                                    </div>
+                                    <div class="mb-2 text-warning">
+                                        @for (var star = 1; star <= 5; star++)
+                                        {
+                                            <i class="bi @(star <= review.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(review.Comment))
+                                    {
+                                        <p class="mb-0 text-muted">@review.Comment</p>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="vp-empty">
+                        <i class="bi bi-chat-square-quote"></i>
+                        <p class="mb-0">No customer reviews yet. Book this vendor and share your experience after the event.</p>
+                    </div>
+                }
+            </section>
+        </div>
+
+        <!-- Booking sidebar -->
+        <aside class="vp-sidebar profile-sidebar-col">
+            <div class="vp-booking-card">
+                <div class="vp-booking-price">
+                    @if (startingPrice > 0)
+                    {
+                        <span class="vp-price-from">Starting from</span>
+                        <span class="vp-price-amount">₹@startingPrice.ToString("N0")</span>
+                        <span class="vp-price-unit">for bookable services</span>
+                    }
+                    else
+                    {
+                        <span class="vp-price-amount" style="font-size:1.25rem;">Custom pricing</span>
+                        <span class="vp-price-unit">Request a quote for your event</span>
+                    }
+                </div>
+
+                <div class="vp-booking-trust">
+                    <span><i class="bi bi-shield-check"></i> Trust @Model.TrustScore</span>
+                    @if (Model.IsRegistered)
+                    {
+                        <span><i class="bi bi-patch-check-fill"></i> Verified</span>
+                    }
+                    @if (reviewCount > 0)
+                    {
+                        <span><i class="bi bi-star-fill"></i> @avgRating.ToString("0.0") rating</span>
+                    }
+                </div>
+
+                <p class="vp-booking-section-title"><i class="bi bi-calendar3 me-1"></i> Pick Party Date</p>
+                <p class="small text-muted mb-2">Green = available · Red = booked. Select a date, then book below.</p>
+                <partial name="_VendorAvailabilityCalendar" view-data='@(new ViewDataDictionary(ViewData) {
+                    { "CalendarVendorId", vendorId },
+                    { "CalendarInitialDate", profileEventDate },
+                    { "CalendarSchedule", vendorSchedule }
+                })' />
+
+                <hr class="my-3">
+
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary" id="btn-book-vendor-now"
+                            @(bookableServiceCount == 0 ? "disabled=\"disabled\" title=\"No bookable services — send a message or request a quote\"" : "")>
+                        <i class="bi bi-calendar-plus me-2"></i> Book Now
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-send-message" id="btn-send-message" disabled
+                            title="Use Book or Add to Cart to contact this vendor"
+                            data-vendor-id="@Model.Id"
+                            data-vendor-name="@Model.Name">
+                        <i class="bi bi-chat-dots me-2"></i> Send Message
+                    </button>
+                    <p class="vp-booking-hint">Secure chat — messages appear in your dashboard inbox.</p>
+                </div>
+
+                <hr class="my-3">
+
+                <p class="vp-booking-section-title"><i class="bi bi-geo-alt me-1"></i> Service Areas</p>
+                <div class="vp-locations">
+                    @if (Model.ServiceLocations != null && Model.ServiceLocations.Any())
+                    {
+                        foreach (var loc in Model.ServiceLocations)
+                        {
+                            <span class="vp-location-chip">@loc</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted small">Available in @Model.Address area</span>
+                    }
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="vendor-profile-mobile-cta d-lg-none">
+        <button type="button" class="btn btn-primary" id="btn-book-vendor-mobile"
+                @(bookableServiceCount == 0 ? "disabled=\"disabled\"" : "")>
+            <i class="bi bi-calendar-plus me-1"></i> Book Now
+        </button>
+        <a href="#services-section" class="btn btn-outline-primary">
+            <i class="bi bi-list-ul me-1"></i> Services
+        </a>
+    </div>
+</div>
+
+<!-- Image Lightbox Modal -->
+<div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content bg-transparent border-0 shadow-none">
+            <div class="modal-body p-0 position-relative text-center">
+                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 z-3" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="lightbox-navigation">
+                    <button type="button" class="nav-btn prev-btn" data-lightbox-step="-1">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <div class="image-container">
+                        <img id="lightboxImage" src="" class="img-fluid rounded shadow-lg animate__animated animate__fadeIn" style="max-height: 85vh;" alt="Portfolio Item">
+                        <div class="caption-overlay">
+                            <p id="lightboxCaption" class="text-white m-0 fw-semibold"></p>
+                            <small id="lightboxCounter" class="text-white-50"></small>
+                        </div>
+                    </div>
+                    <button type="button" class="nav-btn next-btn" data-lightbox-step="1">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<partial name="_ServiceRequestModal" />
+
+<!-- Message Modal -->
+<div class="modal fade" id="message-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold">Send Message</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-4">
+                <input type="hidden" id="msg-vendor-id">
+                <div class="alert alert-light border mb-4 d-flex align-items-center gap-3">
+                    <div class="bg-primary-subtle text-primary rounded-circle p-2">
+                        <i class="bi bi-chat-dots-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block">Messaging:</small>
+                        <strong id="msg-vendor-name" class="text-dark"></strong>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small text-muted">Your Message</label>
+                    <textarea class="form-control" id="msg-content" rows="4"
+                              placeholder="Type your question or requirement here..." style="border-radius: 8px;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 pt-0 pb-4 px-4">
+                <button type="button" class="btn btn-light w-100 mb-2" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
+                <button type="button" class="btn btn-primary w-100 m-0" id="btn-submit-message" style="border-radius: 8px;">
+                    Send Message
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/vendor-availability-calendar.js" asp-append-version="true"></script>
+    <script src="~/js/customer-explore.js?v=@DateTime.Now.Ticks"></script>
+    <script src="~/js/messaging.js" asp-append-version="true"></script>
+
+    <script>
+        let currentImgIndex = 0;
+        let galleryImages = [];
+
+        function openLightbox(index) {
+            galleryImages = Array.from(document.querySelectorAll('.portfolio-gallery-item')).map(img => ({
+                src: img.src,
+                caption: img.getAttribute('data-caption')
+            }));
+
+            currentImgIndex = index;
+            updateLightbox();
+
+            const modal = new bootstrap.Modal(document.getElementById('lightboxModal'));
+            modal.show();
+        }
+
+        function updateLightbox() {
+            const img = galleryImages[currentImgIndex];
+            const imageElement = document.getElementById('lightboxImage');
+            const captionElement = document.getElementById('lightboxCaption');
+            const counterElement = document.getElementById('lightboxCounter');
+
+            imageElement.src = img.src;
+            captionElement.textContent = img.caption || 'Portfolio Item';
+            counterElement.textContent = `${currentImgIndex + 1} / ${galleryImages.length}`;
+
+            document.querySelector('.prev-btn').style.visibility = (currentImgIndex > 0) ? 'visible' : 'hidden';
+            document.querySelector('.next-btn').style.visibility = (currentImgIndex < galleryImages.length - 1) ? 'visible' : 'hidden';
+        }
+
+        function changeImage(step) {
+            currentImgIndex += step;
+            if (currentImgIndex < 0) currentImgIndex = 0;
+            if (currentImgIndex >= galleryImages.length) currentImgIndex = galleryImages.length - 1;
+
+            const imgElement = document.getElementById('lightboxImage');
+            imgElement.classList.remove('animate__fadeIn');
+            void imgElement.offsetWidth;
+            imgElement.classList.add('animate__fadeIn');
+
+            updateLightbox();
+        }
+
+        document.addEventListener('keydown', function (e) {
+            const modal = document.getElementById('lightboxModal');
+            if (modal.classList.contains('show')) {
+                if (e.key === 'ArrowLeft') changeImage(-1);
+                if (e.key === 'ArrowRight') changeImage(1);
+                if (e.key === 'Escape') bootstrap.Modal.getInstance(modal).hide();
+            }
+        });
+
+        function vendorDataFromButton(btn) {
+            return {
+                id: btn.dataset.vendorId,
+                serviceId: btn.dataset.serviceId,
+                name: btn.dataset.vendorName,
+                category: btn.dataset.vendorCategory,
+                basePrice: parseFloat(btn.dataset.vendorPrice),
+                pricingModel: btn.dataset.vendorPricing,
+                image: btn.dataset.vendorImage,
+                location: btn.dataset.vendorLocation
+            };
+        }
+
+        function bookServiceNow(btn) {
+            if (!window.isUserLoggedIn) {
+                window.location.href = (window.basePath || '') + 'Account/Login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                return;
+            }
+            if (!window.requireCustomerRoleForBooking()) {
+                return;
+            }
+
+            const vendorData = vendorDataFromButton(btn);
+            if (cartManager.isInCart(vendorData.id, vendorData.serviceId)) {
+                window.location.href = (window.basePath || '') + 'Customer/ViewCart';
+                return;
+            }
+
+            const result = cartManager.addToCart(vendorData);
+            if (result && typeof result.then === 'function') {
+                result.then(function (data) {
+                    if (data && data.success) {
+                        window.location.href = (window.basePath || '') + 'Customer/ViewCart';
+                    }
+                });
+            }
+        }
+
+        function bookVendorNow() {
+            if (!window.isUserLoggedIn) {
+                window.location.href = (window.basePath || '') + 'Account/Login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                return;
+            }
+            if (!window.requireCustomerRoleForBooking()) {
+                return;
+            }
+
+            const bookable = document.querySelectorAll('button.btn-add-to-cart[data-service-id]');
+            if (bookable.length === 0) {
+                window.SmartPop.toast('This vendor has no bookable services yet. Send a message or request a quote.', 'warning');
+                return;
+            }
+
+            if (bookable.length === 1) {
+                bookable[0].click();
+                setTimeout(function () {
+                    window.location.href = (window.basePath || '') + 'Customer/ViewCart';
+                }, 1000);
+                return;
+            }
+
+            const section = document.getElementById('services-section');
+            section.scrollIntoView({ behavior: 'smooth' });
+            section.classList.add('book-highlight');
+            setTimeout(function () { section.classList.remove('book-highlight'); }, 3000);
+            window.SmartPop.toast('Choose a service below and add it to your cart.', 'info');
+        }
+
+        window.bookVendorNow = bookVendorNow;
+        window.bookServiceNow = bookServiceNow;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('btn-book-vendor-now')?.addEventListener('click', bookVendorNow);
+            document.getElementById('btn-book-vendor-mobile')?.addEventListener('click', bookVendorNow);
+
+            document.querySelectorAll('.btn-book-service').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    bookServiceNow(this);
+                });
+            });
+
+            document.querySelectorAll('.btn-request-service').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    openServiceRequestDialog(
+                        this.dataset.vendorId,
+                        this.dataset.serviceId,
+                        this.dataset.vendorName,
+                        this);
+                });
+            });
+
+            document.querySelectorAll('.portfolio-lightbox-trigger').forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    openLightbox(parseInt(this.dataset.lightboxIndex, 10));
+                });
+            });
+
+            document.querySelectorAll('[data-lightbox-step]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    changeImage(parseInt(this.dataset.lightboxStep, 10));
+                });
+            });
+
+            // Section nav active state on scroll
+            const tabs = document.querySelectorAll('#vp-section-nav .vp-tab');
+            const sections = ['services-section', 'portfolio-section', 'reviews-section']
+                .map(id => document.getElementById(id))
+                .filter(Boolean);
+
+            function updateActiveTab() {
+                let current = 'services';
+                const offset = 120;
+                sections.forEach(function (section) {
+                    if (window.scrollY >= section.offsetTop - offset) {
+                        current = section.id.replace('-section', '');
+                    }
+                });
+                tabs.forEach(function (tab) {
+                    tab.classList.toggle('active', tab.dataset.section === current);
+                });
+            }
+
+            window.addEventListener('scroll', updateActiveTab, { passive: true });
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const target = document.getElementById(this.dataset.section + '-section');
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            });
+        });
+    </script>
+}

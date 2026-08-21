@@ -1,0 +1,715 @@
+@model List<PartyClap.Models.ServiceListing>
+@using PartyClap.Services
+
+@{
+    ViewData["Title"] = "Explore Services";
+    var activeCategory = ViewBag.Category as string ?? "all";
+    var activeSort = ViewBag.SortBy as string ?? "rating";
+    var reviewSummaries = ViewBag.ReviewSummaries as Dictionary<string, PartyClap.Models.ReviewSummary>
+        ?? new Dictionary<string, PartyClap.Models.ReviewSummary>();
+    var minRatingValue = ViewBag.MinRating as decimal?;
+    var eventDateValue = ViewBag.EventDate as string ?? DateTime.Today.ToString("yyyy-MM-dd");
+    var dateFilterActive = ViewBag.DateFilterActive as bool? == true;
+    var hasRefineFilters = !string.IsNullOrWhiteSpace(ViewBag.PinCode as string)
+        || ViewBag.MinPrice != null || ViewBag.MaxPrice != null || minRatingValue.HasValue;
+    var minPartyDate = DateTime.Today.ToString("yyyy-MM-dd");
+    var vendorSchedules = ViewBag.VendorSchedules as Dictionary<string, List<PartyClap.Models.VendorScheduleEntry>>
+        ?? new Dictionary<string, List<PartyClap.Models.VendorScheduleEntry>>();
+    var vendorPortfolios = ViewBag.VendorPortfolios as Dictionary<string, List<PartyClap.Models.PortfolioItem>>
+        ?? new Dictionary<string, List<PartyClap.Models.PortfolioItem>>();
+    var vendorProfiles = ViewBag.VendorProfiles as Dictionary<string, PartyClap.Models.Vendor>
+        ?? new Dictionary<string, PartyClap.Models.Vendor>();
+    var exploreLocations = ViewBag.Locations as IEnumerable<PartyClap.Models.Location> ?? Enumerable.Empty<PartyClap.Models.Location>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/explore.css" asp-append-version="true" />
+}
+
+<!-- Page Header / Hero -->
+<div class="explore-hero">
+    <div class="explore-hero-bg" aria-hidden="true">
+        <span class="blob blob-1"></span>
+        <span class="blob blob-2"></span>
+        <span class="blob blob-3"></span>
+    </div>
+    <div class="container position-relative">
+        <div class="text-center explore-hero-intro">
+            <span class="explore-eyebrow">
+                <i class="bi bi-stars"></i> India's trusted party marketplace
+            </span>
+            <h1 class="explore-title">
+                Find Perfect <span class="explore-title-accent">Party Professionals</span>
+            </h1>
+            <p class="explore-subtitle">
+                Browse verified vendors, compare prices, and book your ideal party services.
+            </p>
+            <div class="explore-trust">
+                <span><i class="bi bi-patch-check-fill"></i> Verified vendors</span>
+                <span><i class="bi bi-shield-lock-fill"></i> Secure payments</span>
+                <span><i class="bi bi-headset"></i> Dedicated support</span>
+            </div>
+        </div>
+
+        <!-- Search + Filters Panel -->
+        <form id="explore-filter-form" method="get" asp-controller="Customer" asp-action="Explore" class="explore-search-card">
+            <input type="hidden" name="category" id="filter-category-hidden" value="@activeCategory" />
+            <input type="hidden" name="filterByDate" id="filter-by-date" value="@(dateFilterActive ? "1" : "0")" />
+
+            <!-- Unified search bar -->
+            <div class="explore-search-unified">
+                <div class="explore-search-segment">
+                    <label for="search-input">What are you looking for?</label>
+                    <input type="text" id="search-input" name="search"
+                           value="@ViewBag.Search"
+                           placeholder="Singers, decorators, caterers…"
+                           autocomplete="off">
+                </div>
+                <div class="explore-search-divider" aria-hidden="true"></div>
+                <div class="explore-search-segment position-relative">
+                    <label for="location-search">Where</label>
+                    <input type="text" id="location-search"
+                           placeholder="City, area, or PIN code"
+                           autocomplete="off">
+                    <div id="location-results" class="position-absolute w-100 bg-white border mt-1"
+                         style="display: none; max-height: 220px; overflow-y: auto; z-index: 1050;">
+                    </div>
+                </div>
+                <div class="explore-search-divider" aria-hidden="true"></div>
+                <div class="explore-search-segment">
+                    <label for="party-date-input">Party date</label>
+                    <input type="date" id="party-date-input" name="eventDate"
+                           value="@eventDateValue" min="@minPartyDate">
+                </div>
+                <button type="submit" class="explore-search-btn">
+                    <i class="bi bi-search"></i> Search
+                </button>
+            </div>
+
+            <!-- Refine filters (collapsed by default — expand when needed) -->
+            <div class="explore-filters-panel">
+                <div class="explore-filters-header">
+                    <button type="button" class="explore-filters-toggle"
+                            data-bs-toggle="collapse" data-bs-target="#exploreFiltersCollapse"
+                            aria-expanded="@(hasRefineFilters ? "true" : "false")" aria-controls="exploreFiltersCollapse">
+                        <i class="bi bi-sliders me-1"></i> Refine results
+                        <i class="bi bi-chevron-down ms-1 explore-filters-chevron"></i>
+                    </button>
+                </div>
+                <div id="exploreFiltersCollapse" class="collapse @(hasRefineFilters ? "show" : "")">
+                    <div class="row g-2 g-md-3 align-items-end">
+                        <div class="col-6 col-lg-2">
+                            <label class="explore-field-label" for="filter-state">State</label>
+                            <select id="filter-state" class="form-select explore-control">
+                                <option value="all-states">All States</option>
+                                <option value="Maharashtra">Maharashtra</option>
+                                <option value="Delhi">Delhi</option>
+                                <option value="Karnataka">Karnataka</option>
+                                <option value="Gujarat">Gujarat</option>
+                                <option value="Tamil Nadu">Tamil Nadu</option>
+                                <option value="Haryana">Haryana</option>
+                                <option value="Telangana">Telangana</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <label class="explore-field-label" for="filter-city">City / PIN</label>
+                            <select id="filter-city" name="pinCode" class="form-select explore-control">
+                                <option value="">All Cities</option>
+                                @if (ViewBag.Locations != null)
+                                {
+                                    foreach (var loc in ViewBag.Locations)
+                                    {
+                                        <option value="@loc.PinCode" selected="@(ViewBag.PinCode as string == loc.PinCode)">@loc.DisplayName</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <label class="explore-field-label" for="filter-min-price">Min price (₹)</label>
+                            <input type="number" id="filter-min-price" name="minPrice" min="0" step="100"
+                                   value="@ViewBag.MinPrice" class="form-control explore-control" placeholder="0">
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <label class="explore-field-label" for="filter-max-price">Max price (₹)</label>
+                            <input type="number" id="filter-max-price" name="maxPrice" min="0" step="100"
+                                   value="@ViewBag.MaxPrice" class="form-control explore-control" placeholder="Any">
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <label class="explore-field-label" for="filter-min-rating">Min rating</label>
+                            <select id="filter-min-rating" name="minRating" class="form-select explore-control">
+                                <option value="">Any rating</option>
+                                @if (minRatingValue == 3)
+                                {
+                                    <option value="3" selected>3+ stars</option>
+                                }
+                                else
+                                {
+                                    <option value="3">3+ stars</option>
+                                }
+                                @if (minRatingValue == 4)
+                                {
+                                    <option value="4" selected>4+ stars</option>
+                                }
+                                else
+                                {
+                                    <option value="4">4+ stars</option>
+                                }
+                                @if (minRatingValue == 4.5m)
+                                {
+                                    <option value="4.5" selected>4.5+ stars</option>
+                                }
+                                else
+                                {
+                                    <option value="4.5">4.5+ stars</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-2">
+                            <div class="explore-filter-actions">
+                                <button type="submit" class="btn explore-apply-btn">
+                                    <i class="bi bi-funnel me-1"></i> Apply
+                                </button>
+                                <button type="button" class="btn explore-clear-btn" onclick="clearAllFilters()">
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Category scroller -->
+        <div class="explore-categories-wrap">
+            <div class="category-pills">
+                <button type="button" class="btn category-quick-btn @(activeCategory == "all" ? "active" : "")" data-category="all">
+                    <span class="cat-icon"><i class="bi bi-grid-fill"></i></span>
+                    All Services
+                </button>
+                <button type="button" class="btn category-quick-btn @(activeCategory == "singer" ? "active" : "")" data-category="singer">
+                    <span class="cat-icon"><i class="bi bi-music-note-beamed"></i></span>
+                    Singers
+                </button>
+                <button type="button" class="btn category-quick-btn @(activeCategory == "magician" ? "active" : "")" data-category="magician">
+                    <span class="cat-icon"><i class="bi bi-stars"></i></span>
+                    Magicians
+                </button>
+                <button type="button" class="btn category-quick-btn @(activeCategory == "chef" ? "active" : "")" data-category="chef">
+                    <span class="cat-icon"><i class="bi bi-cup-hot"></i></span>
+                    Chefs
+                </button>
+                <button type="button" class="btn category-quick-btn @(activeCategory == "decorator" ? "active" : "")" data-category="decorator">
+                    <span class="cat-icon"><i class="bi bi-palette"></i></span>
+                    Decorators
+                </button>
+                <button type="button" class="btn category-quick-btn @(activeCategory == "event-manager" ? "active" : "")" data-category="event-manager">
+                    <span class="cat-icon"><i class="bi bi-people-fill"></i></span>
+                    Events
+                </button>
+                <button type="button" class="btn category-quick-btn @(activeCategory == "photographer" ? "active" : "")" data-category="photographer">
+                    <span class="cat-icon"><i class="bi bi-camera-fill"></i></span>
+                    Photo
+                </button>
+                <button type="button" class="btn category-quick-btn @(activeCategory == "casino" ? "active" : "")" data-category="casino">
+                    <span class="cat-icon"><i class="bi bi-dice-5"></i></span>
+                    Casino
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results Section -->
+<div class="container py-4">
+    @if (dateFilterActive)
+    {
+        <div class="alert alert-success border-0 rounded-4 mb-4 py-2 px-3 small">
+            <i class="bi bi-calendar-check me-2"></i>
+            Showing vendors <strong>available on @DateTime.Parse(eventDateValue).ToString("dddd, MMM dd, yyyy")</strong>.
+            Tap <strong>Check Availability</strong> on a vendor, pick a green date, then add to cart.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info border-0 rounded-4 mb-4 py-2 px-3 small">
+            <i class="bi bi-people me-2"></i>
+            Showing <strong>all vendors</strong>. Party date is set to today — click <strong>Search</strong> to filter by availability.
+        </div>
+    }
+    <div class="results-toolbar explore-results-toolbar mb-4">
+        <div>
+            <h2 class="h5 mb-0 fw-bold"><span id="results-count">@Model.Count</span> Party Professionals Available</h2>
+            <p class="text-muted small mb-0">@(dateFilterActive ? "Filtered by your selected party date" : "Browse all professionals — search to filter by date")</p>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <div class="btn-group results-view-toggle" role="group">
+                <button id="view-compact" class="btn btn-sm">Compact</button>
+                <button id="view-detailed" class="btn btn-sm active">Detailed</button>
+            </div>
+            <select id="filter-sort" name="sortBy" form="explore-filter-form" class="form-select form-select-sm explore-control" style="width: auto;">
+                @if (activeSort == "rating")
+                {
+                    <option value="rating" selected>Highest rated</option>
+                }
+                else
+                {
+                    <option value="rating">Highest rated</option>
+                }
+                @if (activeSort == "price-low")
+                {
+                    <option value="price-low" selected>Price: Low to High</option>
+                }
+                else
+                {
+                    <option value="price-low">Price: Low to High</option>
+                }
+                @if (activeSort == "price-high")
+                {
+                    <option value="price-high" selected>Price: High to Low</option>
+                }
+                else
+                {
+                    <option value="price-high">Price: High to Low</option>
+                }
+                @if (activeSort == "reviews")
+                {
+                    <option value="reviews" selected>Most Reviews</option>
+                }
+                else
+                {
+                    <option value="reviews">Most Reviews</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <!-- Vendor Cards -->
+    <div id="vendor-list" class="row g-4">
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var service in Model)
+            {
+                var vendorId = service.VendorId;
+                var vendorProfile = vendorProfiles.ContainsKey(vendorId) ? vendorProfiles[vendorId] : null;
+                var vendorSchedule = vendorSchedules.ContainsKey(vendorId)
+                    ? vendorSchedules[vendorId]
+                    : new List<PartyClap.Models.VendorScheduleEntry>();
+                var portfolioItems = vendorPortfolios.ContainsKey(vendorId)
+                    ? vendorPortfolios[vendorId].Where(p => !string.Equals(p.MediaType, "Audio", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(p.MediaUrl)).Take(4).ToList()
+                    : new List<PartyClap.Models.PortfolioItem>();
+                var categoryId = service.ServiceType.ToLower().Replace(" ", "-");
+                var searchText = $"{service.VendorName} {service.ServiceType} {service.Description}".ToLower();
+
+                var city = "India";
+                var state = "Maharashtra";
+                if (!string.IsNullOrEmpty(service.Address))
+                {
+                    var parts = service.Address.Split(',');
+                    if (parts.Length > 0) city = parts[0].Trim();
+                    if (parts.Length > 1) city = parts[parts.Length - 2].Trim();
+                    if (parts.Length > 2) state = parts[parts.Length - 1].Trim();
+                }
+
+                var cityFilterValue = service.PinCode ?? "all-cities";
+                var profilePicture = vendorProfile?.ProfilePicture;
+                var nameParts = (service.VendorName ?? "V").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var initials = string.Concat(nameParts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+
+                var ratingValue = ExploreFilterHelper.GetRating(service, reviewSummaries);
+                var reviewCount = ExploreFilterHelper.GetReviewCount(service, reviewSummaries);
+                var rating = reviewCount > 0 ? ratingValue.ToString("0.0") : "New";
+                var reviews = reviewCount > 0 ? reviewCount.ToString() : "0";
+                var categorySlugs = ExploreFilterHelper.GetCategorySlugs(service.ServiceType);
+                var priceUnit = string.IsNullOrWhiteSpace(service.Unit) ? "hour" : service.Unit.ToLowerInvariant();
+
+                var specialties = new List<string> { "Professional", "Experienced", "Verified" };
+                if (!string.IsNullOrEmpty(service.Attributes))
+                {
+                    try
+                    {
+                        var json = System.Text.Json.JsonDocument.Parse(service.Attributes);
+                        if (json.RootElement.TryGetProperty("specialties", out var specialtiesProp) && specialtiesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        {
+                            specialties = specialtiesProp.EnumerateArray()
+                                .Select(item => item.GetString())
+                                .Where(s => !string.IsNullOrWhiteSpace(s))
+                                .ToList();
+                        }
+                    }
+                    catch { }
+                }
+
+                var serviceAreas = new List<string>();
+                if (vendorProfile?.ServiceLocations != null)
+                {
+                    foreach (var pin in vendorProfile.ServiceLocations.Distinct().Take(4))
+                    {
+                        var loc = exploreLocations.FirstOrDefault(l => l.PinCode == pin);
+                        serviceAreas.Add(loc != null ? loc.DisplayName?.Split('–').FirstOrDefault()?.Trim() ?? pin : pin);
+                    }
+                }
+                if (!serviceAreas.Any() && !string.IsNullOrWhiteSpace(city))
+                {
+                    serviceAreas.Add(city);
+                }
+
+                var basedInLabel = !string.IsNullOrWhiteSpace(service.Address)
+                    ? $"{service.Address.Split(',')[0].Trim()} ({service.PinCode})"
+                    : service.PinCode;
+
+                var placeholderPortfolio = new[]
+                {
+                    "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&h=260&fit=crop",
+                    "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=400&h=260&fit=crop",
+                    "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&h=260&fit=crop",
+                    "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=260&fit=crop"
+                };
+
+                <div class="col-12 vendor-card market-vendor-card"
+                     data-vendor-id="@vendorId"
+                     data-category="@categoryId"
+                     data-categories="@categorySlugs"
+                     data-state="@state"
+                     data-city="@cityFilterValue"
+                     data-price="@service.Cost"
+                     data-rating="@ratingValue.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                     data-reviews="@reviewCount"
+                     data-search-text="@searchText">
+
+                    <article class="market-vendor-card__shell">
+                        <div class="market-vendor-card__layout">
+                            <div class="market-vendor-card__main vendor-card-main">
+                                <header class="market-vendor-card__header">
+                                    @if (!string.IsNullOrWhiteSpace(profilePicture))
+                                    {
+                                        <img src="@profilePicture" alt="@service.VendorName" class="market-vendor-card__avatar market-vendor-card__avatar--img">
+                                    }
+                                    else
+                                    {
+                                        <div class="market-vendor-card__avatar" aria-hidden="true">@initials</div>
+                                    }
+                                    <div class="market-vendor-card__identity">
+                                        <div class="market-vendor-card__title-row vendor-card-header-row">
+                                            <h3 class="market-vendor-card__name">@service.VendorName</h3>
+                                            <span class="market-verified-badge verified-badge">
+                                                <i class="bi bi-patch-check-fill"></i> Verified
+                                            </span>
+                                        </div>
+                                        <p class="market-vendor-card__category">@service.ServiceType</p>
+                                        <div class="market-vendor-card__stats">
+                                            <span><i class="bi bi-star-fill"></i> @(reviewCount > 0 ? $"{rating} ({reviews} reviews)" : "No reviews yet")</span>
+                                            <span><i class="bi bi-geo-alt"></i> @city</span>
+                                            <span><i class="bi bi-clock"></i> Trusted pro</span>
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(basedInLabel))
+                                        {
+                                            <p class="market-vendor-card__meta-line"><strong>Based in:</strong> @basedInLabel</p>
+                                        }
+                                        @if (serviceAreas.Any())
+                                        {
+                                            <div class="market-vendor-card__meta-line market-vendor-card__areas">
+                                                <strong>Services available in:</strong>
+                                                @foreach (var area in serviceAreas)
+                                                {
+                                                    <span class="market-tag market-tag--purple">@area</span>
+                                                }
+                                            </div>
+                                        }
+                                        @if (specialties.Any())
+                                        {
+                                            <div class="market-vendor-card__meta-line market-vendor-card__specialties">
+                                                <strong>Specialties:</strong>
+                                                @foreach (var specialty in specialties.Take(3))
+                                                {
+                                                    <span class="market-tag market-tag--outline">@specialty</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </header>
+
+                                <section class="market-vendor-card__portfolio">
+                                    <div class="market-vendor-card__section-head">
+                                        <span>Portfolio</span>
+                                        <a href="@Url.Action("VendorProfile", "Customer", new { vendorId = vendorId, eventDate = eventDateValue })" class="market-link">View Profile &gt;</a>
+                                    </div>
+                                    <div class="market-portfolio-strip portfolio-gallery-@vendorId">
+                                        @if (portfolioItems.Any())
+                                        {
+                                            for (var pi = 0; pi < portfolioItems.Count; pi++)
+                                            {
+                                                <button type="button" class="market-portfolio-thumb portfolio-gallery-item" onclick="openLightbox('@vendorId', @pi)" aria-label="View portfolio image @(pi + 1)">
+                                                    <img src="@portfolioItems[pi].MediaUrl" alt="@(portfolioItems[pi].Title ?? "Portfolio")">
+                                                </button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            for (var pi = 0; pi < 4; pi++)
+                                            {
+                                                <button type="button" class="market-portfolio-thumb portfolio-gallery-item" onclick="openLightbox('@vendorId', @pi)" aria-label="View portfolio image @(pi + 1)">
+                                                    <img src="@placeholderPortfolio[pi]" alt="Portfolio sample">
+                                                </button>
+                                            }
+                                        }
+                                    </div>
+                                </section>
+
+                                <div class="d-none explore-avail-source" id="explore-avail-source-@vendorId" aria-hidden="true">
+                                    <partial name="_VendorAvailabilityCalendar" view-data='@(new ViewDataDictionary(ViewData) {
+                                        { "CalendarVendorId", vendorId },
+                                        { "CalendarInitialDate", eventDateValue },
+                                        { "CalendarSchedule", vendorSchedule }
+                                    })' />
+                                </div>
+                            </div>
+
+                            <aside class="market-vendor-card__sidebar vendor-card-actions-col">
+                                <div class="market-vendor-card__sidebar-inner">
+                                    <div class="market-vendor-card__pricing">
+                                        <div class="market-vendor-card__price">₹ @service.Cost.ToString("N0")</div>
+                                        <p class="market-vendor-card__unit">per @priceUnit</p>
+                                        <p class="market-vendor-card__pricing-note">All-inclusive pricing</p>
+                                    </div>
+                                    <p class="market-vendor-card__book-hint vac-book-hint">
+                                        Pick a <span class="market-green">green</span> date, then book
+                                    </p>
+                                    <button type="button"
+                                            class="btn market-btn-availability btn-check-availability"
+                                            data-vendor-id="@vendorId"
+                                            data-vendor-name="@service.VendorName">
+                                        <i class="bi bi-calendar3"></i> Check Availability
+                                    </button>
+                                    <div class="market-vendor-card__actions btn-action-stack">
+                                        <button class="btn market-btn-book btn-add-to-cart"
+                                                data-vendor-id="@vendorId"
+                                                data-service-id="@service.Id"
+                                                data-vendor-name="@service.VendorName"
+                                                data-vendor-category="@service.ServiceType"
+                                                data-vendor-price="@service.Cost"
+                                                data-vendor-pricing="per @priceUnit">
+                                            <i class="bi bi-cart-plus"></i> Add to Cart
+                                        </button>
+                                    <button type="button" class="btn market-btn-request btn-request-service"
+                                            data-vendor-id="@vendorId"
+                                            data-service-id="@service.Id"
+                                            data-vendor-name="@service.VendorName"
+                                            data-service-cost="@service.Cost"
+                                            data-weekend-cost="@(service.WeekendCost?.ToString() ?? "")"
+                                            title="Request a quote for your selected date">
+                                        <i class="bi bi-send"></i> Request Service
+                                    </button>
+                                    </div>
+                                </div>
+                            </aside>
+                        </div>
+                    </article>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="text-center py-5" style="@(Model == null || !Model.Any() ? "" : "display: none;")">
+        <div class="mb-4 text-muted" style="font-size: 4rem; opacity: 0.5;">🔍</div>
+        <h3 class="fw-bold mb-2">No vendors found</h3>
+        <p class="text-muted mb-4">@(dateFilterActive ? "No vendors are available on this date. Try another date or adjust your filters." : "Try adjusting your search or filters.")</p>
+        <button class="btn btn-primary" onclick="clearAllFilters()">Clear Filters</button>
+    </div>
+
+    <!-- Pagination -->
+    @if (Model != null && Model.Any())
+    {
+        <nav id="pagination-wrapper" class="mt-5" aria-label="Vendor results pages">
+            <ul id="pagination-controls" class="pagination justify-content-center flex-wrap mb-2"></ul>
+            <p id="pagination-summary" class="text-center text-muted small mb-0"></p>
+        </nav>
+    }
+</div>
+
+<!-- Availability Modal -->
+<div class="modal fade" id="exploreAvailabilityModal" tabindex="-1" aria-labelledby="exploreAvailabilityModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered explore-avail-modal-dialog">
+        <div class="modal-content border-0 shadow-lg explore-avail-modal-content">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h5 class="modal-title fw-bold" id="exploreAvailabilityModalLabel">Check Availability</h5>
+                    <p class="text-muted small mb-0" id="exploreAvailabilityModalSubtitle">Select an available date for your party</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-3">
+                <div id="exploreAvailabilityModalMount"></div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4" id="exploreAvailabilityModalDone">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Lightbox Modal -->
+<div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content bg-transparent border-0 shadow-none">
+      <div class="modal-body p-0 position-relative text-center">
+        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 z-3" data-bs-dismiss="modal" aria-label="Close"></button>
+        
+        <div class="lightbox-navigation">
+            <button class="nav-btn prev-btn" onclick="changeImage(-1)">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            
+            <div class="image-container">
+                <img id="lightboxImage" src="" class="img-fluid rounded shadow-lg animate__animated animate__fadeIn" style="max-height: 85vh;" alt="Portfolio Item">
+                <div class="caption-overlay">
+                    <p id="lightboxCaption" class="text-white m-0 fw-semibold"></p>
+                    <small id="lightboxCounter" class="text-white-50"></small>
+                </div>
+            </div>
+
+            <button class="nav-btn next-btn" onclick="changeImage(1)">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<partial name="_ServiceRequestModal" />
+
+<!-- Message Modal -->
+<div class="modal fade" id="message-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold">Send Message</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-4">
+                <input type="hidden" id="msg-vendor-id">
+                <div class="alert alert-light border mb-4 d-flex align-items-center gap-3">
+                    <div class="bg-primary-subtle text-primary rounded-circle p-2">
+                        <i class="bi bi-chat-dots-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block">Messaging:</small>
+                        <strong id="msg-vendor-name" class="text-dark"></strong>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small text-muted">Your Message</label>
+                    <textarea class="form-control" id="msg-content" rows="4" 
+                              placeholder="Type your question or requirement here..." style="border-radius: 8px;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 pt-0 pb-4 px-4">
+                <button type="button" class="btn btn-light w-100 mb-2" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
+                <button type="button" class="btn btn-primary w-100 m-0" id="btn-submit-message" style="border-radius: 8px;">
+                    Send Message
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script>
+    window.exploreInitialFilters = {
+        category: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(activeCategory)),
+        searchQuery: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Search as string ?? "")),
+        sortBy: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(activeSort)),
+        minPrice: @(ViewBag.MinPrice != null ? ViewBag.MinPrice.ToString() : "null"),
+        maxPrice: @(ViewBag.MaxPrice != null ? ViewBag.MaxPrice.ToString() : "null"),
+        minRating: @(ViewBag.MinRating != null ? ViewBag.MinRating.ToString() : "null"),
+        eventDate: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(eventDateValue))
+    };
+</script>
+<script src="~/js/vendor-availability-calendar.js" asp-append-version="true"></script>
+<script src="~/js/customer-explore.js" asp-append-version="true"></script>
+<script src="~/js/messaging.js" asp-append-version="true"></script>
+
+<script>
+// Lightbox Logic
+let currentImgIndex = 0;
+let galleryImages = [];
+
+function openLightbox(vendorId, index) {
+    const galleryContainer = document.querySelector(`.portfolio-gallery-${vendorId}`);
+    if (!galleryContainer) return;
+
+    galleryImages = Array.from(galleryContainer.querySelectorAll('.portfolio-gallery-item')).map(function (el) {
+        var img = el.tagName === 'IMG' ? el : el.querySelector('img');
+        return img ? { src: img.src, caption: img.alt || 'Portfolio Item' } : null;
+    }).filter(Boolean);
+    
+    currentImgIndex = index;
+    updateLightbox();
+    
+    const modal = new bootstrap.Modal(document.getElementById('lightboxModal'));
+    modal.show();
+}
+
+function updateLightbox() {
+    const img = galleryImages[currentImgIndex];
+    if (!img) return;
+
+    const imageElement = document.getElementById('lightboxImage');
+    const captionElement = document.getElementById('lightboxCaption');
+    const counterElement = document.getElementById('lightboxCounter');
+    
+    imageElement.src = img.src;
+    captionElement.textContent = img.caption;
+    counterElement.textContent = `${currentImgIndex + 1} / ${galleryImages.length}`;
+
+    // Handle nav visibility
+    document.querySelector('.prev-btn').style.visibility = (currentImgIndex > 0) ? 'visible' : 'hidden';
+    document.querySelector('.next-btn').style.visibility = (currentImgIndex < galleryImages.length - 1) ? 'visible' : 'hidden';
+}
+
+function changeImage(step) {
+    currentImgIndex += step;
+    if (currentImgIndex < 0) currentImgIndex = 0;
+    if (currentImgIndex >= galleryImages.length) currentImgIndex = galleryImages.length - 1;
+    
+    const imgElement = document.getElementById('lightboxImage');
+    imgElement.classList.remove('animate__fadeIn');
+    void imgElement.offsetWidth; // Trigger reflow
+    imgElement.classList.add('animate__fadeIn');
+    
+    updateLightbox();
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', function(e) {
+    const modal = document.getElementById('lightboxModal');
+    if (modal && modal.classList.contains('show')) {
+        if (e.key === "ArrowLeft") changeImage(-1);
+        if (e.key === "ArrowRight") changeImage(1);
+        if (e.key === "Escape") bootstrap.Modal.getInstance(modal).hide();
+    }
+});
+
+// Update portfolio toggle
+function togglePortfolio(vendorId) {
+    const portfolio = document.getElementById(`portfolio-full-${vendorId}`);
+    const icon = document.getElementById(`portfolio-icon-${vendorId}`);
+    const text = document.getElementById(`portfolio-toggle-text-${vendorId}`);
+    
+    if (portfolio.style.display === 'none') {
+        portfolio.style.display = 'block';
+        icon.classList.remove('bi-chevron-down');
+        icon.classList.add('bi-chevron-up');
+        text.textContent = 'Hide Portfolio';
+    } else {
+        portfolio.style.display = 'none';
+        icon.classList.remove('bi-chevron-up');
+        icon.classList.add('bi-chevron-down');
+        text.textContent = 'View Portfolio';
+    }
+}
+
+</script>
+

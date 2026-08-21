@@ -1,0 +1,369 @@
+@using System.Text.Json
+@using PartyClap.Models
+@using PartyClap.Services
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Admin Dashboard";
+    var calendarSummaries = ViewBag.VendorCalendarSummaries as List<AdminVendorCalendarSummary> ?? new List<AdminVendorCalendarSummary>();
+    var selectedVendorId = ViewBag.SelectedVendorId as string ?? "";
+    var selectedVendor = ViewBag.SelectedVendor as Vendor;
+    var selectedSchedule = ViewBag.SelectedVendorSchedule as List<VendorScheduleEntry> ?? new List<VendorScheduleEntry>();
+    var selectedBlocks = ViewBag.SelectedVendorBlocks as List<VendorCalendarBlock> ?? new List<VendorCalendarBlock>();
+    var scheduleJson = JsonSerializer.Serialize(VendorScheduleHelper.ToCalendarPayload(selectedSchedule));
+    var adminCalendarVm = new VendorAvailabilityCalendarViewModel
+    {
+        ElementId = "admin-vendor-calendar",
+        ScheduleJson = scheduleJson,
+        ScheduleEntries = selectedSchedule,
+        ManualBlocks = selectedBlocks,
+        ReadOnly = true,
+        ShowStatCards = true,
+        ShowDayPanel = true,
+        ShowManualEntries = true
+    };
+}
+
+<link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+
+<div class="admin-shell">
+    <partial name="_AdminNav" />
+    <div class="admin-main admin-dash">
+    <div class="container-fluid py-4 py-lg-5 px-3 px-lg-4">
+        <!-- Header -->
+        <div class="admin-dash-header">
+            <div>
+                <span class="admin-eyebrow"><i class="bi bi-speedometer2"></i> Control Center</span>
+                <h1 class="admin-dash-title">Admin Dashboard</h1>
+                <p class="text-muted mb-0">Monitor performance and manage your marketplace at a glance.</p>
+            </div>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-xl-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-purple"><i class="bi bi-people"></i></div>
+                    <div>
+                        <div class="stat-value">@ViewBag.TotalCustomers</div>
+                        <div class="stat-label">Total Customers</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-purple"><i class="bi bi-shop"></i></div>
+                    <div>
+                        <div class="stat-value">@ViewBag.TotalVendors</div>
+                        <div class="stat-label">Total Vendors</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-green"><i class="bi bi-calendar-check"></i></div>
+                    <div>
+                        <div class="stat-value">@ViewBag.TotalBookings</div>
+                        <div class="stat-label">Total Bookings</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-amber"><i class="bi bi-currency-rupee"></i></div>
+                    <div>
+                        <div class="stat-value">₹@ViewBag.TotalRevenue.ToString("N0")</div>
+                        <div class="stat-label">Total Revenue</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-blue"><i class="bi bi-geo-alt"></i></div>
+                    <div>
+                        <div class="stat-value">@ViewBag.EnabledStateCount<span class="stat-sub">/ @ViewBag.TotalStateCount</span></div>
+                        <div class="stat-label">States Enabled</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-pink"><i class="bi bi-activity"></i></div>
+                    <div>
+                        <div class="stat-value">@ViewBag.TodayCustomerActivities<span class="stat-sub"> / @ViewBag.TodayVendorActivities</span></div>
+                        <div class="stat-label">Today C / V Activity</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-amber"><i class="bi bi-shield-exclamation"></i></div>
+                    <div>
+                        <div class="stat-value">@ViewBag.TodaySecurityEvents</div>
+                        <div class="stat-label">Security Events Today</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <a href="@Url.Action("Settings", "Admin")" class="stat-card stat-card-link text-decoration-none">
+                    <div class="stat-icon stat-icon-purple"><i class="bi bi-percent"></i></div>
+                    <div>
+                        <div class="stat-value">@(((decimal)ViewBag.PlatformFeePercent).ToString("0.##"))%</div>
+                        <div class="stat-label">Platform Fee <small class="text-primary">Edit</small></div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <h2 class="admin-section-title">Quick Actions</h2>
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <a href="@Url.Action("ManageStates", "Admin")" class="action-card">
+                    <div class="action-icon action-icon-purple"><i class="bi bi-geo-alt-fill"></i></div>
+                    <div class="action-body">
+                        <h5>Manage States</h5>
+                        <p>Enable or disable serviceable states across India.</p>
+                    </div>
+                    <i class="bi bi-chevron-right action-arrow"></i>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="@Url.Action("ManagePinCodes", "Admin")" class="action-card">
+                    <div class="action-icon action-icon-pink"><i class="bi bi-pin-map-fill"></i></div>
+                    <div class="action-body">
+                        <h5>Manage PIN Codes</h5>
+                        <p>Curate the serviceable PIN-code whitelist.</p>
+                    </div>
+                    <i class="bi bi-chevron-right action-arrow"></i>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="@Url.Action("Explore", "Customer")" class="action-card">
+                    <div class="action-icon action-icon-blue"><i class="bi bi-search"></i></div>
+                    <div class="action-body">
+                        <h5>Browse Vendors</h5>
+                        <p>See the marketplace the way customers do.</p>
+                    </div>
+                    <i class="bi bi-chevron-right action-arrow"></i>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="@Url.Action("Settings", "Admin")" class="action-card">
+                    <div class="action-icon action-icon-purple"><i class="bi bi-sliders"></i></div>
+                    <div class="action-body">
+                        <h5>Platform Settings</h5>
+                        <p>Platform fee is <strong>@(((decimal)ViewBag.PlatformFeePercent).ToString("0.##"))%</strong> &mdash; tap to change without redeploy.</p>
+                    </div>
+                    <i class="bi bi-chevron-right action-arrow"></i>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="@Url.Action("AuditLogs", "Admin")" class="action-card">
+                    <div class="action-icon action-icon-amber"><i class="bi bi-journal-check"></i></div>
+                    <div class="action-body">
+                        <h5>Audit Logs</h5>
+                        <p>Full activity &amp; security trail with filters, export, and compliance review.</p>
+                    </div>
+                    <i class="bi bi-chevron-right action-arrow"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- All Vendor Availability Calendars -->
+        <h2 class="admin-section-title mt-2"><i class="bi bi-calendar3 me-2 text-primary"></i>Vendor Availability Calendars</h2>
+        <p class="text-muted small mb-3">Teams-style view of every vendor — booked, under process, and open days for the next 60 days.</p>
+
+        <div id="admin-vendor-calendars" class="admin-panel mb-5" data-selected-vendor-id="@selectedVendorId">
+            <div class="row g-0">
+                <div class="col-lg-4 col-xl-3 border-end">
+                    <div class="p-3 border-bottom bg-light-subtle">
+                        <input type="search" id="admin-vendor-search" class="form-control form-control-sm rounded-pill" placeholder="Search vendors..." />
+                    </div>
+                    <div class="admin-vendor-list" style="max-height: 520px; overflow-y: auto;">
+                        @if (calendarSummaries.Any())
+                        {
+                            foreach (var summary in calendarSummaries)
+                            {
+                                var isActive = summary.VendorId == selectedVendorId;
+                                var searchText = $"{summary.VendorName} {summary.PinCode} {summary.Phone}".Trim();
+                                <button type="button"
+                                        class="admin-vendor-item w-100 text-start border-0 border-bottom px-3 py-3 @(isActive ? "active" : "")"
+                                        data-vendor-id="@summary.VendorId"
+                                        data-search="@searchText">
+                                    <div class="fw-semibold text-dark">@summary.VendorName</div>
+                                    <div class="small text-muted">@(string.IsNullOrWhiteSpace(summary.PinCode) ? "No PIN" : summary.PinCode) · @summary.ServiceCount service@(summary.ServiceCount == 1 ? "" : "s")</div>
+                                    <div class="mt-2 d-flex flex-wrap gap-1">
+                                        <span class="badge bg-danger-subtle text-danger">@summary.BookedDays booked</span>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis">@summary.UnderProcessDays pending</span>
+                                        <span class="badge bg-success-subtle text-success">@summary.AvailableDays open</span>
+                                    </div>
+                                </button>
+                            }
+                        }
+                        else
+                        {
+                            <div class="p-4 text-center text-muted small">No vendors registered yet.</div>
+                        }
+                    </div>
+                </div>
+                <div class="col-lg-8 col-xl-9">
+                    <div class="vendor-calendar-panel p-3 p-lg-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                            <div>
+                                <h5 class="fw-bold mb-1" id="admin-selected-vendor-name">@(selectedVendor?.Name ?? "Select a vendor")</h5>
+                                <p class="text-muted small mb-0" id="admin-selected-vendor-meta">
+                                    @if (selectedVendor != null)
+                                    {
+                                        @($"{selectedVendor.Phone}{(string.IsNullOrWhiteSpace(selectedVendor.PinCode) ? "" : " · PIN " + selectedVendor.PinCode)}{(string.IsNullOrWhiteSpace(selectedVendor.Address) ? "" : " · " + selectedVendor.Address)}")
+                                    }
+                                </p>
+                            </div>
+                            @if (selectedVendor != null)
+                            {
+                                <a href="@Url.Action("VendorProfile", "Customer", new { vendorId = selectedVendor.Id })" class="btn btn-sm btn-outline-primary rounded-pill" target="_blank" rel="noopener" id="admin-vendor-profile-link">
+                                    View public profile
+                                </a>
+                            }
+                            else
+                            {
+                                <a href="#" class="btn btn-sm btn-outline-primary rounded-pill d-none" target="_blank" rel="noopener" id="admin-vendor-profile-link">View public profile</a>
+                            }
+                        </div>
+
+                        <partial name="_VendorAvailabilityCalendarView" model="adminCalendarVm" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity & Security -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <div class="admin-panel h-100">
+                    <div class="admin-panel-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h5 class="mb-0"><i class="bi bi-journal-text me-2 text-primary"></i>Customer &amp; Vendor Activity</h5>
+                        <div class="d-flex align-items-center gap-2">
+                        <a href="@Url.Action("AuditLogs", "Admin")" class="btn btn-sm btn-outline-primary rounded-pill">Full audit log</a>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary active" data-activity-filter="">All</button>
+                            <button type="button" class="btn btn-outline-secondary" data-activity-filter="Customer">Customers</button>
+                            <button type="button" class="btn btn-outline-secondary" data-activity-filter="Vendor">Vendors</button>
+                        </div>
+                        </div>
+                    </div>
+                    <div class="admin-panel-body p-0" style="max-height: 420px; overflow-y: auto;">
+                        @{
+                            var activities = ViewBag.RecentActivities as List<ActivityLogEntry> ?? new List<ActivityLogEntry>();
+                        }
+                        @if (activities.Any())
+                        {
+                            <div class="list-group list-group-flush" id="admin-activity-feed">
+                                @foreach (var act in activities)
+                                {
+                                    var roleClass = act.ActorRole == "Customer" ? "text-primary" : act.ActorRole == "Vendor" ? "text-success" : "text-secondary";
+                                    var icon = act.IsSecurityEvent ? "shield-exclamation text-danger" : act.Success ? "check-circle text-success" : "x-circle text-warning";
+                                    <div class="list-group-item px-3 py-2 activity-row" data-role="@(act.ActorRole ?? "")">
+                                        <div class="d-flex justify-content-between gap-2">
+                                            <div class="small">
+                                                <i class="bi bi-@icon me-1"></i>
+                                                <span class="fw-semibold @roleClass">@(act.ActorRole ?? "System")</span>
+                                                <span class="text-muted">@(string.IsNullOrWhiteSpace(act.ActorName) ? "" : act.ActorName + " · ")</span>
+                                                @act.Summary
+                                            </div>
+                                            <span class="text-muted small text-nowrap">@act.OccurredAt.ToString("MMM dd HH:mm")</span>
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(act.IpAddress))
+                                        {
+                                            <div class="text-muted" style="font-size:.75rem;">IP @act.IpAddress</div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-5 text-muted small">No activity logged yet. Actions will appear here as customers and vendors use the site.</div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="admin-panel mb-4">
+                    <div class="admin-panel-header">
+                        <h5 class="mb-0"><i class="bi bi-hourglass-split me-2 text-warning"></i>Pending (@ViewBag.PendingServiceRequests requests)</h5>
+                    </div>
+                    <div class="admin-panel-body p-0" style="max-height: 200px; overflow-y: auto;">
+                        @{
+                            var pendingVendors = ViewBag.PendingVendorList as List<Vendor> ?? new List<Vendor>();
+                        }
+                        @if (pendingVendors.Any())
+                        {
+                            <ul class="list-group list-group-flush">
+                                @foreach (var pv in pendingVendors.Take(8))
+                                {
+                                    <li class="list-group-item px-3 py-2 small">
+                                        <strong>@pv.Name</strong><br />
+                                        <span class="text-muted">@pv.Phone · Registration incomplete</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4 text-muted small">No pending vendor registrations.</div>
+                        }
+                    </div>
+                </div>
+                <div class="admin-panel">
+                    <div class="admin-panel-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-shield-lock me-2 text-danger"></i>Security Log</h5>
+                        <a href="@Url.Action("AuditLogs", "Admin", new { isSecurity = true })" class="btn btn-sm btn-outline-danger rounded-pill">View all</a>
+                    </div>
+                    <div class="admin-panel-body p-0" style="max-height: 200px; overflow-y: auto;">
+                        @{
+                            var securityEvents = ViewBag.SecurityEvents as List<ActivityLogEntry> ?? new List<ActivityLogEntry>();
+                        }
+                        @if (securityEvents.Any())
+                        {
+                            <ul class="list-group list-group-flush">
+                                @foreach (var sec in securityEvents)
+                                {
+                                    <li class="list-group-item px-3 py-2 small text-danger">
+                                        @sec.Summary
+                                        <div class="text-muted">@sec.OccurredAt.ToString("MMM dd HH:mm") @(sec.IpAddress != null ? "· " + sec.IpAddress : "")</div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4 text-muted small">No security incidents recorded.</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+</div>
+
+@section Styles {
+<link rel="stylesheet" href="~/css/vendor-calendar.css" asp-append-version="true" />
+}
+
+@section Scripts {
+<script src="~/js/vendor-calendar.js" asp-append-version="true"></script>
+<script src="~/js/admin-vendor-calendars.js" asp-append-version="true"></script>
+<script>
+document.querySelectorAll('[data-activity-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-activity-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const role = btn.dataset.activityFilter;
+        document.querySelectorAll('.activity-row').forEach(row => {
+            row.style.display = !role || row.dataset.role === role ? '' : 'none';
+        });
+    });
+});
+</script>
+}

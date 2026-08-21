@@ -1,0 +1,314 @@
+@model PartyClap.Models.ActivityLogSearchResult
+@using PartyClap.Models
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Audit Logs";
+    var criteria = ViewBag.Criteria as ActivityLogSearchCriteria ?? new ActivityLogSearchCriteria();
+    var actionTypes = ViewBag.ActionTypes as IReadOnlyList<string> ?? Array.Empty<string>();
+    string RoleBadgeClass(string role) => role switch
+    {
+        "Customer" => "bg-primary-subtle text-primary",
+        "Vendor" => "bg-success-subtle text-success",
+        "Admin" => "bg-danger-subtle text-danger",
+        _ => "bg-secondary-subtle text-secondary"
+    };
+}
+
+<link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+
+<div class="admin-shell">
+    <partial name="_AdminNav" />
+    <main class="admin-main">
+        <div class="container-fluid py-4 py-lg-5 px-3 px-lg-4">
+            <div class="admin-dash-header">
+                <div>
+                    <span class="admin-eyebrow"><i class="bi bi-journal-check"></i> Compliance</span>
+                    <h1 class="admin-dash-title">Audit Logs</h1>
+                    <p class="text-muted mb-0">
+                        Immutable activity trail for security reviews, compliance, and incident investigation.
+                        @Model.TotalCount.ToString("N0") record@(Model.TotalCount == 1 ? "" : "s") match your filters.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="@Url.Action("ExportAuditLogsCsv", "Admin", new
+                    {
+                        from = criteria.From?.ToString("yyyy-MM-dd"),
+                        to = criteria.To?.Date.ToString("yyyy-MM-dd"),
+                        role = criteria.Role,
+                        actionType = criteria.ActionType,
+                        isSecurity = criteria.IsSecurity,
+                        success = criteria.Success,
+                        search = criteria.Search
+                    })" class="btn btn-outline-primary rounded-pill">
+                        <i class="bi bi-download me-1"></i> Export CSV
+                    </a>
+                </div>
+            </div>
+
+            <form method="get" action="@Url.Action("AuditLogs", "Admin")" class="audit-filters" id="audit-filter-form">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label small fw-semibold text-muted">From date</label>
+                        <input type="date" name="from" class="form-control form-control-sm rounded-3"
+                               value="@(criteria.From?.ToString("yyyy-MM-dd"))" />
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label small fw-semibold text-muted">To date</label>
+                        <input type="date" name="to" class="form-control form-control-sm rounded-3"
+                               value="@(criteria.To?.Date.ToString("yyyy-MM-dd"))" />
+                    </div>
+                    <div class="col-md-6 col-lg-2">
+                        <label class="form-label small fw-semibold text-muted">Actor role</label>
+                        <select name="role" class="form-select form-select-sm rounded-3">
+                            <option value="">All roles</option>
+                            @foreach (var r in new[] { "Customer", "Vendor", "Admin" })
+                            {
+                                if (criteria.Role == r)
+                                {
+                                    <option value="@r" selected="selected">@r</option>
+                                }
+                                else
+                                {
+                                    <option value="@r">@r</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-lg-2">
+                        <label class="form-label small fw-semibold text-muted">Action type</label>
+                        <select name="actionType" class="form-select form-select-sm rounded-3">
+                            <option value="">All actions</option>
+                            @foreach (var at in actionTypes)
+                            {
+                                if (criteria.ActionType == at)
+                                {
+                                    <option value="@at" selected="selected">@at</option>
+                                }
+                                else
+                                {
+                                    <option value="@at">@at</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-lg-2">
+                        <label class="form-label small fw-semibold text-muted">Event category</label>
+                        <select name="isSecurity" class="form-select form-select-sm rounded-3">
+                            <option value="">All events</option>
+                            @if (criteria.IsSecurity == false) { <option value="false" selected="selected">Activity only</option> } else { <option value="false">Activity only</option> }
+                            @if (criteria.IsSecurity == true) { <option value="true" selected="selected">Security only</option> } else { <option value="true">Security only</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-lg-2">
+                        <label class="form-label small fw-semibold text-muted">Outcome</label>
+                        <select name="success" class="form-select form-select-sm rounded-3">
+                            <option value="">All outcomes</option>
+                            @if (criteria.Success == true) { <option value="true" selected="selected">Success</option> } else { <option value="true">Success</option> }
+                            @if (criteria.Success == false) { <option value="false" selected="selected">Failed</option> } else { <option value="false">Failed</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-lg-4">
+                        <label class="form-label small fw-semibold text-muted">Search</label>
+                        <input type="search" name="search" class="form-control form-control-sm rounded-3"
+                               placeholder="Summary, name, IP, user ID, path…"
+                               value="@criteria.Search" />
+                    </div>
+                    <div class="col-md-6 col-lg-2">
+                        <label class="form-label small fw-semibold text-muted">Page size</label>
+                        <select name="pageSize" class="form-select form-select-sm rounded-3">
+                            @foreach (var size in new[] { 25, 50, 100 })
+                            {
+                                if (criteria.PageSize == size)
+                                {
+                                    <option value="@size" selected="selected">@size per page</option>
+                                }
+                                else
+                                {
+                                    <option value="@size">@size per page</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-lg-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">
+                            <i class="bi bi-funnel me-1"></i> Apply filters
+                        </button>
+                        <a href="@Url.Action("AuditLogs", "Admin")" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Reset</a>
+                    </div>
+                </div>
+                <input type="hidden" name="page" value="1" />
+            </form>
+
+            <div class="audit-table-wrap">
+                @if (Model.Items.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table audit-table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Actor</th>
+                                    <th>Action</th>
+                                    <th>Summary</th>
+                                    <th>Entity</th>
+                                    <th>IP</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var log in Model.Items)
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">
+                                            <div class="fw-semibold">@log.OccurredAt.ToString("dd MMM yyyy")</div>
+                                            <div class="text-muted small">@log.OccurredAt.ToString("HH:mm:ss")</div>
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(log.ActorRole))
+                                            {
+                                                <span class="audit-badge @RoleBadgeClass(log.ActorRole)">@log.ActorRole</span>
+                                            }
+                                            <div class="small mt-1">@(string.IsNullOrWhiteSpace(log.ActorName) ? "—" : log.ActorName)</div>
+                                            @if (!string.IsNullOrWhiteSpace(log.ActorUserId))
+                                            {
+                                                <div class="text-muted" style="font-size:.7rem;">@log.ActorUserId</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">@log.ActionType</span>
+                                            @if (log.IsSecurityEvent)
+                                            {
+                                                <span class="audit-badge bg-danger-subtle text-danger ms-1">Security</span>
+                                            }
+                                        </td>
+                                        <td style="max-width:280px;">
+                                            <div class="text-truncate" title="@log.Summary">@log.Summary</div>
+                                            @if (!string.IsNullOrWhiteSpace(log.RequestPath))
+                                            {
+                                                <div class="text-muted text-truncate small" style="max-width:280px;" title="@log.RequestPath">@log.RequestPath</div>
+                                            }
+                                        </td>
+                                        <td class="small">
+                                            @if (!string.IsNullOrWhiteSpace(log.EntityType) || !string.IsNullOrWhiteSpace(log.EntityId))
+                                            {
+                                                <div>@(log.EntityType ?? "—")</div>
+                                                <div class="text-muted" style="font-size:.7rem;">@(log.EntityId ?? "")</div>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">—</span>
+                                            }
+                                        </td>
+                                        <td class="small text-muted text-nowrap">@(log.IpAddress ?? "—")</td>
+                                        <td>
+                                            @if (log.Success)
+                                            {
+                                                <span class="audit-badge bg-success-subtle text-success"><i class="bi bi-check-lg"></i> OK</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="audit-badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-x-lg"></i> Fail</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill btn-audit-detail"
+                                                    data-log-id="@log.Id" title="View details">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (Model.TotalPages > 1)
+                    {
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top">
+                            <div class="small text-muted">
+                                Page @Model.Page of @Model.TotalPages
+                                · showing @Model.Items.Count of @Model.TotalCount.ToString("N0")
+                            </div>
+                            <nav aria-label="Audit log pagination">
+                                <ul class="pagination pagination-sm mb-0">
+                                    @{
+                                        var prevPage = Math.Max(1, Model.Page - 1);
+                                        var nextPage = Math.Min(Model.TotalPages, Model.Page + 1);
+                                    }
+                                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                                        <a class="page-link rounded-start-pill"
+                                           href="@BuildPageUrl(criteria, prevPage)">Previous</a>
+                                    </li>
+                                    @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                                    {
+                                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                                            <a class="page-link" href="@BuildPageUrl(criteria, p)">@p</a>
+                                        </li>
+                                    }
+                                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                                        <a class="page-link rounded-end-pill"
+                                           href="@BuildPageUrl(criteria, nextPage)">Next</a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox display-4 d-block mb-2 opacity-50"></i>
+                        <p class="mb-0">No audit records match your filters.</p>
+                        <p class="small">Try widening the date range or clearing filters.</p>
+                    </div>
+                }
+            </div>
+
+            <div class="mt-3 small text-muted">
+                <i class="bi bi-info-circle me-1"></i>
+                Logs are append-only and capture sign-ins, bookings, payments, admin changes, and security events (401/403, failed access).
+                CSV export is limited to 5,000 rows per download and is itself recorded in the audit trail.
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="modal fade" id="audit-detail-modal" tabindex="-1" aria-labelledby="auditDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="auditDetailModalLabel">Audit entry details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="audit-detail-body">
+                <div class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string BuildPageUrl(ActivityLogSearchCriteria c, int page)
+    {
+        return Url.Action("AuditLogs", "Admin", new
+        {
+            from = c.From?.ToString("yyyy-MM-dd"),
+            to = c.To?.Date.ToString("yyyy-MM-dd"),
+            role = c.Role,
+            actionType = c.ActionType,
+            isSecurity = c.IsSecurity,
+            success = c.Success,
+            search = c.Search,
+            pageSize = c.PageSize,
+            page
+        });
+    }
+}
+
+@section Scripts {
+    <script src="~/js/admin-audit.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,948 @@
+/* ===== Vendor Profile — market-standard marketplace layout ===== */
+
+.vp-page {
+    background: #f8f9fb;
+    min-height: calc(100vh - 70px);
+    padding-bottom: 2rem;
+}
+
+.vp-breadcrumb {
+    padding: 1rem 0 0;
+    font-size: 0.875rem;
+}
+
+.vp-breadcrumb a {
+    color: #6b7280;
+    text-decoration: none;
+}
+
+.vp-breadcrumb a:hover {
+    color: #7c3aed;
+}
+
+/* Hero */
+.vp-hero {
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+
+.vp-hero-cover {
+    height: 220px;
+    background: linear-gradient(135deg, #7c3aed 0%, #ec4899 55%, #6366f1 100%);
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+.vp-hero-cover--has-image {
+    height: 280px;
+}
+
+.vp-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0.55) 100%);
+}
+
+.vp-hero-body {
+    position: relative;
+    margin-top: -72px;
+    padding-bottom: 0.5rem;
+}
+
+.vp-hero-card {
+    background: #fff;
+    border-radius: 20px;
+    border: 1px solid #f0eef7;
+    box-shadow: 0 20px 50px -24px rgba(80, 40, 160, 0.45);
+    padding: 1.5rem 1.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: flex-end;
+}
+
+.vp-avatar-wrap {
+    flex-shrink: 0;
+    margin-top: -56px;
+}
+
+.vp-avatar {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+    overflow: hidden;
+    background: linear-gradient(135deg, #c4b5fd, #f9a8d4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #fff;
+}
+
+.vp-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vp-hero-info {
+    flex: 1;
+    min-width: 200px;
+}
+
+.vp-vendor-name {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #111827;
+    margin: 0 0 0.35rem;
+    line-height: 1.2;
+}
+
+.vp-location {
+    color: #6b7280;
+    font-size: 0.95rem;
+    margin-bottom: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.vp-location .bi {
+    color: #7c3aed;
+}
+
+.vp-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.vp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+}
+
+.vp-badge--trust {
+    background: #ecfdf5;
+    color: #059669;
+    border-color: #a7f3d0;
+}
+
+.vp-badge--rating {
+    background: #fffbeb;
+    color: #b45309;
+    border-color: #fde68a;
+}
+
+.vp-badge--verified {
+    background: #f5f3ff;
+    color: #7c3aed;
+    border-color: #ddd6fe;
+}
+
+.vp-badge--muted {
+    background: #f9fafb;
+    color: #6b7280;
+    border-color: #e5e7eb;
+}
+
+.vp-hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    width: 100%;
+    padding-top: 0.75rem;
+    margin-top: 0.5rem;
+    border-top: 1px solid #f3f4f6;
+}
+
+.vp-stat {
+    text-align: center;
+    min-width: 72px;
+}
+
+.vp-stat-value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #111827;
+    line-height: 1.2;
+}
+
+.vp-stat-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #9ca3af;
+    font-weight: 600;
+}
+
+/* Layout */
+.vp-layout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 2rem;
+    align-items: start;
+}
+
+.vp-main {
+    min-width: 0;
+}
+
+/* Section nav */
+.vp-section-nav {
+    display: flex;
+    gap: 0.25rem;
+    background: #fff;
+    border: 1px solid #f0eef7;
+    border-radius: 14px;
+    padding: 0.35rem;
+    margin-bottom: 1.5rem;
+    position: sticky;
+    top: 78px;
+    z-index: 100;
+    box-shadow: 0 8px 24px -16px rgba(80, 40, 160, 0.25);
+}
+
+.vp-section-nav a {
+    flex: 1;
+    text-align: center;
+    padding: 0.6rem 1rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #6b7280;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+}
+
+.vp-section-nav a:hover {
+    color: #7c3aed;
+    background: #faf5ff;
+}
+
+.vp-section-nav a.active {
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    color: #fff;
+}
+
+/* Content panels */
+.vp-panel {
+    background: #fff;
+    border: 1px solid #f0eef7;
+    border-radius: 20px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 12px 36px -20px rgba(80, 40, 160, 0.2);
+}
+
+.vp-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.vp-panel-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.vp-panel-title .bi {
+    color: #7c3aed;
+}
+
+/* Service cards */
+.vp-service-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.vp-service-card {
+    border: 1px solid #ede9fe;
+    border-radius: 16px;
+    overflow: hidden;
+    transition: box-shadow 0.2s, transform 0.2s;
+    background: #fff;
+}
+
+.vp-service-card:hover {
+    box-shadow: 0 12px 32px -12px rgba(124, 58, 237, 0.25);
+    transform: translateY(-2px);
+}
+
+.vp-service-card-inner {
+    display: grid;
+    grid-template-columns: 100px 1fr auto;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    align-items: start;
+}
+
+.vp-service-thumb {
+    width: 100px;
+    height: 100px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ede9fe, #fce7f3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.vp-service-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vp-service-thumb .bi {
+    font-size: 2rem;
+    color: #a78bfa;
+}
+
+.vp-service-body h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #7c3aed;
+    margin: 0 0 0.35rem;
+}
+
+.vp-service-desc {
+    color: #6b7280;
+    font-size: 0.9rem;
+    margin: 0 0 0.65rem;
+    line-height: 1.5;
+}
+
+.vp-service-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.vp-service-tag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+    background: #f9fafb;
+    color: #4b5563;
+    border: 1px solid #e5e7eb;
+}
+
+.vp-service-price-col {
+    text-align: right;
+    min-width: 110px;
+}
+
+.vp-service-price {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #111827;
+    line-height: 1.1;
+}
+
+.vp-service-unit {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    font-weight: 500;
+}
+
+.vp-service-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    padding: 0 1.25rem 1.25rem;
+    border-top: 1px solid #f3f4f6;
+    padding-top: 1rem;
+    margin-top: 0;
+}
+
+.vp-service-actions .btn {
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    min-width: 8rem;
+}
+
+.vp-service-note {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    text-align: right;
+    width: 100%;
+    margin: 0.35rem 0 0;
+}
+
+/* Portfolio */
+.vp-portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+}
+
+.vp-portfolio-item {
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    position: relative;
+    background: #f3f4f6;
+    cursor: zoom-in;
+}
+
+.vp-portfolio-item img,
+.vp-portfolio-item video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vp-portfolio-item--featured {
+    grid-column: span 2;
+    grid-row: span 2;
+    aspect-ratio: auto;
+    min-height: 280px;
+}
+
+.vp-portfolio-caption {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 2rem 0.75rem 0.75rem;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+    color: #fff;
+    font-size: 0.78rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.vp-portfolio-item:hover .vp-portfolio-caption {
+    opacity: 1;
+}
+
+.vp-portfolio-audio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 1rem;
+}
+
+/* Reviews */
+.vp-review-summary {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: #faf5ff;
+    border-radius: 14px;
+    margin-bottom: 1.25rem;
+}
+
+.vp-review-score {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #111827;
+    line-height: 1;
+}
+
+.vp-review-stars {
+    color: #f59e0b;
+    font-size: 1rem;
+}
+
+.vp-review-card {
+    border: 1px solid #f3f4f6;
+    border-radius: 14px;
+    padding: 1.15rem 1.25rem;
+    background: #fafafa;
+}
+
+.vp-review-card + .vp-review-card {
+    margin-top: 0.75rem;
+}
+
+.vp-review-author {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    color: #fff;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.vp-empty {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: #9ca3af;
+}
+
+.vp-empty .bi {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 0.75rem;
+    opacity: 0.5;
+}
+
+/* Booking sidebar */
+.vp-sidebar {
+    position: relative;
+}
+
+.vp-booking-card {
+    position: sticky;
+    top: 88px;
+    background: #fff;
+    border: 1px solid #ede9fe;
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 20px 50px -24px rgba(124, 58, 237, 0.35);
+}
+
+.vp-booking-price {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.vp-price-from {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.vp-price-amount {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #111827;
+    display: block;
+    line-height: 1.2;
+}
+
+.vp-price-unit {
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+.vp-booking-trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.82rem;
+    color: #4b5563;
+}
+
+.vp-booking-trust span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.vp-booking-trust .bi {
+    color: #7c3aed;
+}
+
+.vp-booking-section-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 0.65rem;
+}
+
+.vp-locations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.vp-location-chip {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: 8px;
+    background: #f5f3ff;
+    color: #6d28d9;
+    border: 1px solid #ddd6fe;
+}
+
+.vp-booking-card .btn-primary {
+    border-radius: 12px;
+    font-weight: 700;
+    padding: 0.75rem;
+}
+
+.vp-booking-card .btn-outline-primary {
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.vp-booking-hint {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    text-align: center;
+    margin: 0.5rem 0 0;
+}
+
+/* Highlight animation */
+#services-section.book-highlight {
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.35);
+    transition: box-shadow 0.3s ease;
+}
+
+/* Lightbox */
+.lightbox-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    min-height: 90vh;
+}
+
+.nav-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: white;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    transition: all 0.3s ease;
+    z-index: 10;
+}
+
+.nav-btn:hover {
+    background: var(--primary-color);
+    transform: scale(1.1);
+}
+
+.image-container {
+    position: relative;
+    max-width: 80%;
+}
+
+.caption-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+    padding: 20px;
+    border-bottom-left-radius: 0.5rem;
+    border-bottom-right-radius: 0.5rem;
+    text-align: center;
+}
+
+/* Mobile */
+@media (max-width: 991.98px) {
+    .vp-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .vp-sidebar {
+        order: -1;
+    }
+
+    .vp-booking-card {
+        position: static;
+    }
+
+    .vp-hero-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .vp-avatar-wrap {
+        margin-top: -48px;
+    }
+
+    .vp-avatar {
+        width: 88px;
+        height: 88px;
+        font-size: 2rem;
+    }
+
+    .vp-section-nav {
+        top: 70px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+
+    .vp-section-nav a {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .vp-service-card-inner {
+        grid-template-columns: 1fr;
+    }
+
+    .vp-service-thumb {
+        width: 100%;
+        height: 140px;
+    }
+
+    .vp-service-price-col {
+        text-align: left;
+    }
+
+    .vp-service-actions {
+        justify-content: stretch;
+        flex-direction: column;
+    }
+
+    .vp-service-actions .btn {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .vp-portfolio-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .vp-portfolio-item--featured {
+        grid-column: span 2;
+        grid-row: span 1;
+        min-height: 200px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .vp-hero-cover,
+    .vp-hero-cover--has-image {
+        height: 180px;
+    }
+
+    .vp-portfolio-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .vp-portfolio-item--featured {
+        grid-column: span 1;
+    }
+}
+
+/* Availability calendar (styles from explore.css — required on profile page) */
+.vendor-profile-booking .vendor-availability-calendar,
+.vendor-profile-booking .market-avail-calendar {
+    background: #f8f9fb;
+    border: 1px solid #eef0f4;
+    border-radius: 14px;
+    padding: 0.85rem 0.75rem 0.75rem;
+    width: 100%;
+    overflow: hidden;
+}
+
+.vendor-profile-booking .market-avail-calendar__header,
+.vendor-profile-booking .vac-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+}
+
+.vendor-profile-booking .market-avail-calendar__title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #374151;
+}
+
+.vendor-profile-booking .market-avail-calendar__nav,
+.vendor-profile-booking .vac-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.vendor-profile-booking .market-avail-calendar__nav-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #6b7280;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: 0.75rem;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+}
+
+.vendor-profile-booking .market-avail-calendar__nav-btn:hover {
+    border-color: #c4b5fd;
+    color: #7c3aed;
+    background: #faf5ff;
+}
+
+.vendor-profile-booking .market-avail-calendar__month,
+.vendor-profile-booking .vac-month-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #111827;
+    min-width: 6.5rem;
+    text-align: center;
+}
+
+.vendor-profile-booking .vac-weekdays,
+.vendor-profile-booking .vac-grid {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    text-align: center;
+    width: 100%;
+}
+
+.vendor-profile-booking .vac-weekdays span {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding: 0.15rem 0;
+}
+
+.vendor-profile-booking .vac-day {
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 7px;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+}
+
+.vendor-profile-booking .vac-day.vac-empty {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.vendor-profile-booking .vac-day.vac-past {
+    color: #d1d5db;
+    background: transparent;
+}
+
+.vendor-profile-booking .vac-day.vac-available {
+    background: #dcfce7;
+    color: #166534;
+    cursor: pointer;
+    border: 1px solid #86efac;
+}
+
+.vendor-profile-booking .vac-day.vac-available:hover {
+    background: #bbf7d0;
+}
+
+.vendor-profile-booking .vac-day.vac-booked {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+    cursor: not-allowed;
+}
+
+.vendor-profile-booking .vac-day.vac-under-process {
+    background: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fdba74;
+    cursor: not-allowed;
+}
+
+.vendor-profile-booking .vac-day.vac-selected {
+    box-shadow: 0 0 0 2px #8b5cf6;
+    outline: 2px solid #fff;
+}
+
+.vendor-profile-booking .vac-day.vac-in-range {
+    background: #c4b5fd;
+    color: #4c1d95;
+    border: 1px solid #a78bfa;
+}
+
+.vendor-profile-booking .vac-day.vac-range-start,
+.vendor-profile-booking .vac-day.vac-range-end {
+    background: #8b5cf6 !important;
+    color: #fff !important;
+    border-color: #7c3aed !important;
+    font-weight: 700;
+}
+
+.vendor-profile-booking .vac-legend {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid #eef0f4;
+    font-size: 0.72rem;
+    color: #6b7280;
+}
+
+.vendor-profile-booking .vac-legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+
+.vendor-profile-booking .vac-legend-dot.vac-available {
+    background: #dcfce7;
+    border: 1px solid #86efac;
+}
+
+.vendor-profile-booking .vac-legend-dot.vac-booked {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+}
+
+.vendor-profile-booking .vac-legend-dot.vac-under-process {
+    background: #ffedd5;
+    border: 1px solid #fdba74;
+}
+
+.vendor-profile-booking .vac-selected-label {
+    display: block;
+    margin-top: 0.5rem;
+    font-weight: 600;
+    color: #7c3aed;
+    font-size: 0.78rem;
+    word-break: break-word;
+}

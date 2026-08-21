@@ -1,0 +1,16 @@
+Deploying PartyClap stored procedures...
+  OK   01_admin_location_settings.sql
+  OK   02_messages_notifications_reviews.sql
+  OK   03_state_cart.sql
+  OK   04_customer.sql
+  OK   05_vendor.sql
+  OK   06_activity_log.sql
+Stored procedure deployment finished.
+Deploying PartyClap stored procedures...
+  OK   01_admin_location_settings.sql
+  OK   02_messages_notifications_reviews.sql
+  OK   03_state_cart.sql
+  OK   04_customer.sql
+  OK   05_vendor.sql
+  OK   06_activity_log.sql
+Stored procedure deployment finished.

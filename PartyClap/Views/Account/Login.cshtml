@@ -1,0 +1,393 @@
+@{
+    ViewData["Title"] = "Login";
+    var safeReturnUrl = ViewBag.ReturnUrl as string;
+    var googleReturnUrl = safeReturnUrl ?? Url.Action("Explore", "Customer");
+    var showOtpSection = ViewBag.ShowOtpSection as bool? == true;
+    var mobilePrefill = ViewBag.Mobile as string ?? "";
+    var loginTypePrefill = ViewBag.LoginType as string ?? "Customer";
+    var showMobileOtpOnLoad = showOtpSection && loginTypePrefill != "Admin";
+    var debugOtp = ViewBag.DebugOtp as string ?? "";
+    var otpTestingMode = ViewBag.OtpTestingMode as bool? == true;
+}
+
+<div class="login-page-wrapper">
+    <!-- Background Image with Overlay -->
+    <div class="login-bg login-bg-gradient">
+        <div class="login-overlay"></div>
+    </div>
+
+    <div class="container h-100 d-flex align-items-center justify-content-center">
+        <div class="login-card-container animate__animated animate__zoomIn">
+            <div class="card border-0 shadow-2xl glass-card">
+                <div class="card-body p-4 p-md-5">
+                    <!-- Brand / Logo Section -->
+                    <div class="text-center mb-5">
+                        <div class="mb-3">
+                            <partial name="_BrandLogo" view-data='new ViewDataDictionary(ViewData) { { "LogoSize", 48 }, { "LogoClass", "brand-logo mb-2" }, { "LogoCentered", true } }' />
+                        </div>
+                        <h2 class="fw-800 text-dark mb-1">Welcome Back</h2>
+                        <p class="text-muted small">Your next great event starts here</p>
+                    </div>
+
+                    @if (otpTestingMode)
+                    {
+                        <div class="alert alert-warning border-0 shadow-sm rounded-3 mb-3 small">
+                            <i class="bi bi-bug me-1"></i>
+                            <strong>Testing mode:</strong> SMS OTP is disabled. The code will appear on this screen after you tap <em>Get One-Time Password</em>.
+                        </div>
+                    }
+
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 animate__animated animate__shakeX">
+                            <i class="bi bi-exclamation-circle me-2"></i> @ViewBag.Error
+                            @if (ViewBag.ShowRegisterPrompt as bool? == true)
+                            {
+                                <div class="mt-2">
+                                    <a href="@Url.Action("Register", "Customer", new { phone = ViewBag.Mobile })"
+                                       class="fw-bold text-decoration-none">Create a customer account with this number</a>
+                                </div>
+                            }
+                            else if (loginTypePrefill == "Vendor" && ViewBag.Error != null)
+                            {
+                                <div class="mt-2">
+                                    <a href="@Url.Action("Register", "Vendor")"
+                                       class="fw-bold text-decoration-none">Register as a vendor</a>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <form asp-controller="Account" asp-action="Login" method="post" id="loginForm"
+                          data-send-otp-url="@Url.Action("SendOtp", "Account")"
+                          data-show-otp="@(showOtpSection ? "true" : "false")"
+                          data-debug-otp="@debugOtp"
+                          data-otp-testing="@(otpTestingMode ? "true" : "false")">
+                        @if (!string.IsNullOrEmpty(safeReturnUrl))
+                        {
+                            <input type="hidden" name="returnUrl" value="@safeReturnUrl" />
+                        }
+                        <input type="hidden" name="loginType" id="loginType" value="@loginTypePrefill" />
+                        <div class="login-role-tabs mb-3" role="tablist" aria-label="Login as">
+                            <button type="button" class="login-role-tab @(loginTypePrefill == "Customer" ? "active" : "")" data-login-type="Customer" role="tab">Customer</button>
+                            <button type="button" class="login-role-tab @(loginTypePrefill == "Vendor" ? "active" : "")" data-login-type="Vendor" role="tab">Vendor</button>
+                            <button type="button" class="login-role-tab @(loginTypePrefill == "Admin" ? "active" : "")" data-login-type="Admin" role="tab">Admin</button>
+                        </div>
+                        <div class="form-floating mb-2">
+                            <input type="text" name="mobile" id="mobile" class="form-control premium-input shadow-none"
+                                   placeholder="Mobile Number" required value="@ViewBag.Mobile"
+                                   inputmode="tel" autocomplete="username" maxlength="10">
+                            <label class="text-muted" id="mobile-label"><i class="bi bi-phone me-2"></i>Mobile Number</label>
+                        </div>
+                        <div class="form-text small text-muted mb-2" id="mobile-hint">
+                            Enter your registered 10-digit Indian mobile number (starts with 6–9).
+                        </div>
+                        <div id="loginOtpStatus" class="alert border-0 rounded-3 mb-3" style="display:none;" role="alert"></div>
+                        
+                        <div class="mb-4 animate__animated animate__fadeInDown" id="otpSection" style="@(showOtpSection ? "" : "display:none;")">
+                            <!-- Hidden Input for Form Submission -->
+                            <input type="hidden" name="otp" id="otp">
+
+                            <!-- Mobile OTP Section -->
+                            <div id="mobileOtpSection" style="@(showMobileOtpOnLoad ? "" : "display:none;")">
+                                @if (!string.IsNullOrEmpty(debugOtp))
+                                {
+                                    <div id="loginDebugOtp" class="alert alert-info border-0 rounded-3 small mb-3 text-center">
+                                        <i class="bi bi-key me-1"></i>
+                                        Your OTP: <strong class="user-select-all fs-5 tracking-wider">@debugOtp</strong>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div id="loginDebugOtp" class="alert alert-info border-0 rounded-3 small mb-3 text-center" style="display:none;"></div>
+                                }
+                                <p class="text-muted small mb-3" id="otpSentText">
+                                    @(otpTestingMode
+                                        ? "SMS is off for testing — use the OTP shown above. It expires in 10 minutes."
+                                        : "A 6-digit verification code has been sent to your phone. It expires in 1 minute.")
+                                </p>
+                                
+                                <div class="otp-container">
+                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric">
+                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric">
+                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric">
+                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric">
+                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric">
+                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric">
+                                </div>
+
+                                <div class="d-flex justify-content-start align-items-center mt-3">
+                                    <button type="button" id="btnResendOtp" class="btn btn-link text-primary text-decoration-none small p-0 fw-bold">
+                                        Resend Code
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Admin Password Section -->
+                            <div id="adminPasswordSection" style="display:none;">
+                                <div class="form-floating">
+                                    <input type="password" id="adminPassword" class="form-control premium-input shadow-none" placeholder="Enter Password">
+                                    <label class="text-muted"><i class="bi bi-key me-2"></i>Admin Password</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-3">
+                            <button type="button" id="btnGetOtp" class="btn btn-primary-gradient btn-lg py-3 rounded-pill shadow-lg hover-scale" style="@(showOtpSection ? "display:none;" : "")">
+                                Get One-Time Password
+                            </button>
+                            <button type="submit" id="btnLogin" class="btn btn-primary-gradient btn-lg py-3 rounded-pill shadow-lg hover-scale" style="@(showOtpSection ? "" : "display:none;")">
+                                Authenticate & Enter
+                            </button>
+                        </div>
+                    </form>
+
+                    <form id="sendOtpForm" action="@Url.Action("SendOtp", "Account")" method="post" class="d-none">
+                        <input type="hidden" name="mobile" id="sendOtpMobileField" value="" />
+                        <input type="hidden" name="loginType" id="sendOtpLoginTypeField" value="@loginTypePrefill" />
+                        <input type="hidden" name="forLogin" value="true" />
+                        @if (!string.IsNullOrEmpty(safeReturnUrl))
+                        {
+                            <input type="hidden" name="returnUrl" value="@safeReturnUrl" />
+                        }
+                    </form>
+
+                    <div class="login-divider" id="googleLoginDivider"><span>or</span></div>
+
+                    <a href="@Url.Action("ExternalLogin", "Account", new { returnUrl = googleReturnUrl })"
+                       id="googleLoginBtn"
+                       class="btn login-google w-100 d-flex align-items-center justify-content-center gap-2 py-3 rounded-pill">
+                        <svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                            <path d="M5.84 14.11c-.22-.66-.35-1.36-.35-2.11s.13-1.45.35-2.11V7.05H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.95l3.66-2.84z" fill="#FBBC05" />
+                            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.05l3.66 2.84c.87-2.6 3.3-4.51 6.16-4.51z" fill="#EA4335" />
+                        </svg>
+                        Continue with Google
+                    </a>
+
+                    <div class="text-center mt-4">
+                        <p class="mb-0 text-muted small">
+                            Don't have an account? 
+                            <a href="@Url.Action("Register", "Customer")" class="text-primary fw-bold text-decoration-none hover-underline">Create an Account</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Bottom Helper Links -->
+            <div class="text-center mt-4 animate__animated animate__fadeIn animate__delay-1s">
+                <a href="/" class="text-white-50 text-decoration-none small hover-white">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Homepage
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .login-page-wrapper {
+        position: relative;
+        width: 100%;
+        min-height: 90vh;
+        z-index: 10;
+        background: #000;
+        padding: 60px 0;
+    }
+
+    .login-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: center;
+        filter: blur(2px);
+    }
+
+    .login-bg-gradient {
+        background: linear-gradient(135deg, #111827 0%, #4c1d95 45%, #1f2937 100%);
+        filter: none;
+    }
+
+    .login-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at center, rgba(17, 24, 39, 0.4) 0%, rgba(17, 24, 39, 0.8) 100%);
+    }
+
+    .login-card-container {
+        width: 100%;
+        max-width: 480px;
+        position: relative;
+        z-index: 10;
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 28px;
+        overflow: hidden;
+    }
+
+    .brand-icon-wrapper {
+        background: #f5f3ff;
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+    }
+
+    .premium-input {
+        background: #f9fafb !important;
+        border: 1px solid #e5e7eb !important;
+        border-radius: 16px !important;
+        height: 64px !important;
+        padding-top: 25px !important;
+    }
+
+    .login-role-tabs {
+        display: flex;
+        gap: 0.35rem;
+        padding: 0.35rem;
+        background: #f3f4f6;
+        border-radius: 14px;
+    }
+
+    .login-role-tab {
+        flex: 1;
+        border: none;
+        background: transparent;
+        color: #6b7280;
+        font-weight: 600;
+        font-size: 0.88rem;
+        padding: 0.65rem 0.5rem;
+        border-radius: 10px;
+        transition: all 0.2s ease;
+    }
+
+    .login-role-tab.active {
+        background: #fff;
+        color: #7c3aed;
+        box-shadow: 0 4px 12px rgba(124, 58, 237, 0.15);
+    }
+
+    .premium-input:focus {
+        border-color: var(--primary-color) !important;
+        background: #ffffff !important;
+    }
+
+    .hover-scale {
+        transition: all 0.3s ease;
+    }
+
+    .hover-scale:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px -5px rgba(139, 92, 246, 0.4);
+    }
+
+    .hover-underline:hover {
+        text-decoration: underline !important;
+    }
+
+    .hover-white:hover {
+        color: #fff !important;
+    }
+
+    .fw-800 { font-weight: 800; }
+
+    .login-divider {
+        display: flex;
+        align-items: center;
+        text-align: center;
+        color: #9ca3af;
+        font-size: 0.8rem;
+        margin: 1.5rem 0;
+    }
+    .login-divider::before, .login-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: #e5e7eb;
+    }
+    .login-divider span { padding: 0 0.85rem; }
+
+    .login-google {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        color: #374151;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+    .login-google:hover {
+        background: #f9fafb;
+        border-color: #d1d5db;
+        box-shadow: 0 6px 16px -6px rgba(0,0,0,0.15);
+        color: #374151;
+    }
+
+    @@media (max-width: 576px) {
+        .login-card-container {
+            padding: 15px;
+        }
+        .glass-card {
+            border-radius: 20px;
+        }
+    }
+</style>
+
+    <style>
+    /* OTP Specific Styles */
+    .otp-container {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
+    }
+    
+    .otp-digit {
+        width: 45px;
+        height: 50px;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        text-align: center;
+        font-size: 1.25rem;
+        font-weight: 600;
+        background: #fff;
+        transition: all 0.2s;
+    }
+    
+    .otp-digit:focus {
+        border-color: #000;
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+    }
+
+    .timer-display {
+        font-weight: 600;
+        color: #000;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.9rem;
+    }
+    </style>
+
+@section Scripts {
+    <script>
+        window.partyClapSendOtpUrl = '@Url.Action("SendOtp", "Account")';
+    </script>
+    <script src="~/js/login-otp.js" asp-append-version="true"></script>
+    <script>
+        if (window.PartyClapLoginOtp) {
+            window.PartyClapLoginOtp.init();
+        }
+    </script>
+}

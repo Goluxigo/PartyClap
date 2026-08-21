@@ -1,0 +1,66 @@
+@model PartyClap.Models.ServiceListing
+@{
+    ViewData["Title"] = "Service Details";
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h3>@Model.ServiceType</h3>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">Description</h5>
+                    <p class="card-text">@Model.Description</p>
+                    
+                    <hr />
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h4 class="text-success">₹@Model.Cost / @Model.Unit</h4>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <!-- Attributes Display -->
+                            @if (!string.IsNullOrEmpty(Model.Attributes))
+                            {
+                                <h5>Specialties / Cuisines</h5>
+                                <span class="badge bg-info text-dark">@Model.Attributes</span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Media Display -->
+                    @if (!string.IsNullOrEmpty(Model.MediaUrl))
+                    {
+                        <div class="mt-4">
+                            <h5>Work Sample</h5>
+                            @if (Model.MediaUrl.EndsWith(".mp3") || Model.MediaUrl.EndsWith(".wav"))
+                            {
+                                <audio controls class="w-100">
+                                    <source src="@Model.MediaUrl" type="audio/mpeg">
+                                    Your browser does not support the audio element.
+                                </audio>
+                            }
+                            else
+                            {
+                                <img src="@Model.MediaUrl" class="img-fluid rounded" alt="Work Sample" />
+                            }
+                        </div>
+                    }
+                    
+                    <hr />
+                    
+                    <div class="d-grid gap-2 mt-3">
+                        <form asp-action="AddToCart" method="post" class="d-inline">
+                            <input type="hidden" name="serviceId" value="@Model.Id" />
+                            <input type="hidden" name="vendorId" value="@Model.VendorId" />
+                            <button type="submit" class="btn btn-success btn-lg w-100">Add to Cart (Pay Later)</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

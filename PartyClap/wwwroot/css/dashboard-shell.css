@@ -1,0 +1,54 @@
+/* Shared dashboard shell — sidebar height matches main content (Customer + Vendor) */
+
+.dashboard-wrapper {
+    align-items: stretch;
+}
+
+.dashboard-sidebar {
+    position: relative;
+    top: auto;
+    height: auto;
+    align-self: stretch;
+    flex-shrink: 0;
+    min-height: calc(100vh - 70px);
+    overflow-y: visible;
+}
+
+.dashboard-sidebar .sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.dashboard-sidebar .sidebar-menu .menu-item.mt-auto,
+.dashboard-sidebar .sidebar-menu .menu-item:last-child {
+    margin-top: auto;
+}
+
+@media (min-width: 769px) {
+    .dashboard-sidebar .sidebar-menu > .menu-item.mt-auto,
+    .dashboard-sidebar .sidebar-menu > .menu-item:last-child {
+        padding-top: 1rem;
+        border-top: 1px solid #f0f0f0;
+        margin-top: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-sidebar {
+        min-height: 0;
+        align-self: auto;
+    }
+
+    .dashboard-sidebar .sidebar-menu {
+        flex-direction: row;
+        flex: 0 0 auto;
+    }
+
+    .dashboard-sidebar .sidebar-menu > .menu-item.mt-auto,
+    .dashboard-sidebar .sidebar-menu > .menu-item:last-child {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+    }
+}

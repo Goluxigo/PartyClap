@@ -1,0 +1,7 @@
+-- PartyClap: deploy all stored procedures to partyclapdb
+-- Run from MySQL Workbench or mysql client (in order):
+--   SOURCE D:/BabuSir/PartyClap/PartyClap/Database/01_admin_location_settings.sql;
+--   SOURCE D:/BabuSir/PartyClap/PartyClap/Database/02_messages_notifications_reviews.sql;
+--   SOURCE D:/BabuSir/PartyClap/PartyClap/Database/03_state_cart.sql;
+--   SOURCE D:/BabuSir/PartyClap/PartyClap/Database/04_customer.sql;
+--   SOURCE D:/BabuSir/PartyClap/PartyClap/Database/05_vendor.sql;
